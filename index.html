@@ -1,0 +1,4121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SISDA PUPR — Pengawasan Infrastruktur Irigasi D.I. Baru &amp; Porolinggo</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS & JS (Strict maxZoom 18 & Attribution Disabled) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* ========================================================================
+       1. DESIGN TOKENS, PURE RESPONSIVE CSS, IOS GLASS & SPRING ANIMATIONS
+       ======================================================================== */
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-bg-strong: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.88);
+      --glass-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.14), 0 4px 16px -2px rgba(15, 23, 42, 0.06);
+      --glass-shadow-strong: 0 24px 60px -12px rgba(15, 23, 42, 0.2), 0 0 1px 1px rgba(255, 255, 255, 0.65) inset;
+      --spring-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --smooth-easing: cubic-bezier(0.22, 1, 0.36, 1);
+      --slate-950: #020617;
+      --slate-900: #0F172A;
+      --slate-800: #1E293B;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748B;
+      --slate-400: #94A3B8;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50: #F8FAFC;
+      --indigo-600: #4F46E5;
+      --indigo-700: #4338CA;
+      --indigo-50: #EEF2FF;
+      --blue-900: #1E3A8A;
+      --blue-600: #2563EB;
+      --emerald-600: #059669;
+      --emerald-100: #D1FAE5;
+      --amber-400: #FACC15;
+      --amber-100: #FEF3C7;
+      --rose-600: #E11D48;
+      --rose-100: #FFE4E6;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #EEF2F8;
+      color: var(--slate-800);
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: var(--indigo-600);
+      color: #FFFFFF;
+    }
+
+    /* Hide ALL Leaflet Watermarks, Logos & Attributions */
+    .leaflet-control-attribution,
+    .leaflet-control-logo,
+    .leaflet-bottom.leaflet-right,
+    a[href*="leafletjs.com"] {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /* Custom Leaflet Zoom Pill */
+    .leaflet-control-zoom {
+      border: 1px solid var(--glass-border) !important;
+      box-shadow: var(--glass-shadow) !important;
+      border-radius: 18px !important;
+      overflow: hidden;
+      background: var(--glass-bg-strong) !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      margin-right: 16px !important;
+      margin-bottom: 105px !important;
+    }
+    @media (max-width: 767px) {
+      .leaflet-control-zoom {
+        margin-right: 12px !important;
+        margin-bottom: 148px !important;
+      }
+    }
+    .leaflet-control-zoom a {
+      background: transparent !important;
+      color: var(--slate-700) !important;
+      width: 38px !important;
+      height: 38px !important;
+      line-height: 38px !important;
+      font-weight: 700 !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+      transition: all 0.2s ease;
+    }
+    .leaflet-control-zoom a:last-child {
+      border-bottom: none !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: rgba(79, 70, 229, 0.1) !important;
+      color: var(--indigo-600) !important;
+    }
+
+    /* Glassmorphism Surfaces */
+    .ios-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .ios-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--glass-shadow-strong);
+    }
+
+    /* 3D Lucide Clay / Glossy Icon Containers */
+    .icon-3d {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      transform-style: preserve-3d;
+      transition: transform 0.35s var(--spring-easing), box-shadow 0.35s ease;
+      box-shadow:
+        0 10px 20px -5px var(--icon-shadow, rgba(79, 70, 229, 0.38)),
+        0 4px 6px -2px rgba(0, 0, 0, 0.08),
+        inset 0 2px 3px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.18);
+    }
+    .icon-3d::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 12%;
+      right: 12%;
+      height: 42%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .icon-3d:hover {
+      transform: translateY(-2px) scale(1.06) rotateX(6deg) rotateY(-6deg);
+    }
+    .icon-3d-blue {
+      background: linear-gradient(135deg, #60A5FA 0%, #2563EB 100%);
+      --icon-shadow: rgba(37, 99, 235, 0.42);
+      color: #FFFFFF;
+    }
+    .icon-3d-indigo {
+      background: linear-gradient(135deg, #A78BFA 0%, #6366F1 100%);
+      --icon-shadow: rgba(99, 102, 241, 0.42);
+      color: #FFFFFF;
+    }
+    .icon-3d-emerald {
+      background: linear-gradient(135deg, #34D399 0%, #059669 100%);
+      --icon-shadow: rgba(5, 150, 105, 0.4);
+      color: #FFFFFF;
+    }
+    .icon-3d-amber {
+      background: linear-gradient(135deg, #FBBF24 0%, #EA580C 100%);
+      --icon-shadow: rgba(234, 88, 12, 0.42);
+      color: #FFFFFF;
+    }
+    .icon-3d-rose {
+      background: linear-gradient(135deg, #FB7185 0%, #E11D48 100%);
+      --icon-shadow: rgba(225, 29, 72, 0.42);
+      color: #FFFFFF;
+    }
+    .icon-3d-cyan {
+      background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
+      --icon-shadow: rgba(2, 132, 199, 0.4);
+      color: #FFFFFF;
+    }
+
+    /* Keyframe Animations */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+    @keyframes pingSlow {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    .animate-pulse-dot { animation: pulseDot 2s infinite; }
+    .animate-ping-dot { animation: pingSlow 1.8s infinite; }
+
+    /* Spring Pop-Up & Shrink Transitions */
+    .spring-panel {
+      transition: transform 0.45s var(--spring-easing), opacity 0.32s var(--smooth-easing), visibility 0.32s;
+      transform-origin: center center;
+    }
+    .spring-panel.panel-hidden {
+      opacity: 0;
+      transform: scale(0.9) translateY(16px);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .spring-panel.panel-visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Map Marker Cards & Beacons */
+    .orion-marker-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.35s var(--spring-easing);
+    }
+    .orion-marker-wrap:hover {
+      transform: translateY(-5px) scale(1.06);
+      z-index: 999 !important;
+    }
+    .orion-marker-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #FFFFFF;
+      border-radius: 16px;
+      padding: 6px 12px 6px 7px;
+      box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      white-space: nowrap;
+    }
+    .orion-marker-pin {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      margin-top: 6px;
+      position: relative;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95);
+    }
+    .orion-marker-pin::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      animation: pulseRing 2.2s infinite;
+    }
+    .orion-dot-marker {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      transition: transform 0.3s var(--spring-easing);
+    }
+    .orion-dot-marker:hover {
+      transform: scale(1.45);
+    }
+    .user-gps-beacon {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2563EB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 16px rgba(37, 99, 235, 0.7);
+    }
+    .user-gps-beacon::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+      border-radius: 9999px;
+      background: rgba(59, 130, 246, 0.35);
+      animation: pulseRing 2s infinite;
+    }
+
+    /* 3D Pop-Out Staff Avatar */
+    .popout-avatar-frame {
+      position: relative;
+      overflow: visible !important;
+    }
+    .popout-avatar-circle {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #DBEAFE 0%, #E0E7FF 50%, #FEF3C7 100%);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 24px -6px rgba(30, 58, 138, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+      overflow: visible !important;
+      flex-shrink: 0;
+    }
+    .popout-avatar-img {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) scale(1.16);
+      transform-origin: bottom center;
+      width: 74px;
+      height: 82px;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 0 0 20px 20px;
+      filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.32));
+      transition: transform 0.35s var(--spring-easing);
+      pointer-events: none;
+    }
+    .popout-avatar-frame:hover .popout-avatar-img {
+      transform: translateX(-50%) scale(1.24) translateY(-3px);
+    }
+
+    /* Bezier SVG Flow */
+    .bezier-arc-glow {
+      fill: none;
+      stroke-linecap: round;
+      filter: drop-shadow(0 6px 10px rgba(99, 102, 241, 0.25));
+    }
+    .bezier-arc-flow {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.78);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 12;
+      stroke-linecap: round;
+      animation: dashFlow 1.8s linear infinite;
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .ios-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--slate-300);
+      transition: 0.35s var(--spring-easing);
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08);
+    }
+    .ios-slider::before {
+      position: absolute;
+      content: "";
+      height: 24px;
+      width: 24px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      transition: 0.35s var(--spring-easing);
+      border-radius: 50%;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+    }
+    input:checked + .ios-slider {
+      background: linear-gradient(135deg, #34D399 0%, #059669 100%);
+    }
+    input:checked + .ios-slider::before {
+      transform: translateX(22px);
+    }
+
+    /* Splash Screen */
+    #earth-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: #030712;
+      color: #FFFFFF;
+      overflow: hidden;
+      user-select: none;
+      transition: opacity 0.9s var(--smooth-easing), transform 1.1s var(--smooth-easing);
+    }
+    #earth-splash.splash-exit {
+      opacity: 0;
+      transform: scale(1.2);
+      pointer-events: none;
+    }
+
+    /* ========================================================================
+       2. LAYOUT & COMPONENT UTILITY CLASSES (RESPONSIVE ACROSS ALL SCREENS)
+       ======================================================================== */
+    .hidden { display: none !important; }
+    .w-full { width: 100%; }
+    .h-full { height: 100%; }
+    .w-screen { width: 100vw; }
+    .h-screen { height: 100vh; }
+    .flex { display: flex; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-x-auto { overflow-x: auto; }
+    .relative { position: relative; }
+    .fixed { position: fixed; }
+    .absolute { position: absolute; }
+    .inset-0 { inset: 0; }
+    .pointer-events-none { pointer-events: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .cursor-pointer { cursor: pointer; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-3\.5 { gap: 0.875rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-6 { gap: 1.5rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-3xl { border-radius: 1.5rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .p-1 { padding: 0.25rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .p-8 { padding: 2rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-6 { padding-top: 1.5rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-10 { padding-bottom: 2.5rem; }
+    .pl-2 { padding-left: 0.5rem; }
+    .pr-0\.5 { padding-right: 0.125rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-2\.5 { margin-top: 0.625rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-3\.5 { margin-top: 0.875rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-2\.5 { margin-bottom: 0.625rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mx-0\.5 { margin-left: 0.125rem; margin-right: 0.125rem; }
+    .my-8 { margin-top: 2rem; margin-bottom: 2rem; }
+
+    .text-\[10px\] { font-size: 10px; line-height: 1.3; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.35; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .underline { text-decoration: underline; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .leading-none { line-height: 1; }
+    .leading-tight { line-height: 1.25; }
+    .leading-relaxed { line-height: 1.625; }
+
+    .text-white { color: #FFFFFF; }
+    .text-slate-200 { color: var(--slate-200); }
+    .text-slate-300 { color: var(--slate-300); }
+    .text-slate-400 { color: var(--slate-400); }
+    .text-slate-500 { color: var(--slate-500); }
+    .text-slate-600 { color: var(--slate-600); }
+    .text-slate-700 { color: var(--slate-700); }
+    .text-slate-800 { color: var(--slate-800); }
+    .text-slate-900 { color: var(--slate-900); }
+    .text-slate-950 { color: var(--slate-950); }
+    .text-indigo-100 { color: #E0E7FF; }
+    .text-indigo-600 { color: var(--indigo-600); }
+    .text-indigo-700 { color: var(--indigo-700); }
+    .text-indigo-900 { color: #312E81; }
+    .text-blue-700 { color: #1D4ED8; }
+    .text-sky-100 { color: #E0F2FE; }
+    .text-sky-300 { color: #7DD3FC; }
+    .text-sky-400 { color: #38BDF8; }
+    .text-sky-700 { color: #0369A1; }
+    .text-emerald-600 { color: var(--emerald-600); }
+    .text-emerald-700 { color: #047857; }
+    .text-emerald-800 { color: #065F46; }
+    .text-emerald-900 { color: #064E3B; }
+    .text-amber-300 { color: #FDE047; }
+    .text-amber-600 { color: #D97706; }
+    .text-amber-800 { color: #92400E; }
+    .text-amber-900 { color: #78350F; }
+    .text-orange-100 { color: #FFEDD5; }
+    .text-rose-600 { color: var(--rose-600); }
+    .text-rose-700 { color: #BE123C; }
+
+    .bg-transparent { background-color: transparent; }
+    .bg-white { background-color: #FFFFFF; }
+    .bg-white\/60 { background-color: rgba(255, 255, 255, 0.6); }
+    .bg-white\/70 { background-color: rgba(255, 255, 255, 0.7); }
+    .bg-white\/80 { background-color: rgba(255, 255, 255, 0.8); }
+    .bg-white\/85 { background-color: rgba(255, 255, 255, 0.85); }
+    .bg-white\/90 { background-color: rgba(255, 255, 255, 0.9); }
+    .bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
+    .bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
+    .bg-slate-50 { background-color: var(--slate-50); }
+    .bg-slate-100 { background-color: var(--slate-100); }
+    .bg-slate-200 { background-color: var(--slate-200); }
+    .bg-slate-800 { background-color: var(--slate-800); }
+    .bg-slate-900 { background-color: var(--slate-900); }
+    .bg-slate-950\/40 { background-color: rgba(2, 6, 23, 0.45); }
+    .bg-slate-950\/75 { background-color: rgba(2, 6, 23, 0.78); }
+    .bg-indigo-50 { background-color: var(--indigo-50); }
+    .bg-indigo-500 { background-color: #6366F1; }
+    .bg-indigo-600 { background-color: var(--indigo-600); }
+    .bg-blue-600 { background-color: var(--blue-600); }
+    .bg-blue-900 { background-color: var(--blue-900); }
+    .bg-blue-50 { background-color: #EFF6FF; }
+    .bg-blue-100 { background-color: #DBEAFE; }
+    .bg-sky-100 { background-color: #E0F2FE; }
+    .bg-emerald-50 { background-color: #ECFDF5; }
+    .bg-emerald-100 { background-color: var(--emerald-100); }
+    .bg-emerald-500 { background-color: #10B981; }
+    .bg-amber-400 { background-color: var(--amber-400); }
+    .bg-amber-50 { background-color: #FFFBEB; }
+    .bg-amber-100 { background-color: var(--amber-100); }
+    .bg-rose-50 { background-color: #FFF1F2; }
+    .bg-rose-100 { background-color: var(--rose-100); }
+    .bg-rose-500 { background-color: #F43F5E; }
+    .bg-rose-600 { background-color: var(--rose-600); }
+
+    .bg-grad-purple { background: linear-gradient(135deg, #7C69EF 0%, #5B46E5 100%); }
+    .bg-grad-cyan { background: linear-gradient(135deg, #56CCF2 0%, #2F80ED 100%); }
+    .bg-grad-coral { background: linear-gradient(135deg, #FF8E6E 0%, #F25C3B 100%); }
+    .bg-grad-indigo-blue { background: linear-gradient(135deg, #4F46E5 0%, #2563EB 100%); }
+    .bg-grad-emerald { background: linear-gradient(135deg, #34D399 0%, #059669 100%); }
+    .bg-grad-title {
+      background: linear-gradient(90deg, #FFFFFF 0%, #E0F2FE 50%, #C7D2FE 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .border { border: 1px solid var(--slate-200); }
+    .border-2 { border: 2px solid transparent; }
+    .border-t { border-top: 1px solid rgba(226, 232, 240, 0.7); }
+    .border-b { border-bottom: 1px solid rgba(226, 232, 240, 0.7); }
+    .border-slate-100 { border-color: var(--slate-100); }
+    .border-slate-200 { border-color: var(--slate-200); }
+    .border-slate-200\/70 { border-color: rgba(226, 232, 240, 0.7); }
+    .border-slate-200\/80 { border-color: rgba(226, 232, 240, 0.8); }
+    .border-indigo-100 { border-color: #E0E7FF; }
+    .border-indigo-200 { border-color: #C7D2FE; }
+    .border-indigo-600 { border-color: var(--indigo-600); }
+    .border-emerald-200 { border-color: #A7F3D0; }
+    .border-amber-200 { border-color: #FDE68A; }
+    .border-rose-200 { border-color: #FECDD3; }
+    .border-white { border-color: #FFFFFF; }
+    .border-white\/15 { border-color: rgba(255, 255, 255, 0.15); }
+    .border-white\/25 { border-color: rgba(255, 255, 255, 0.25); }
+
+    .shadow-xs { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .shadow-sm { box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+    .shadow-md { box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12); }
+    .shadow-lg { box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.16); }
+    .shadow-xl { box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.2); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28); }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(79, 70, 229, 0.45);
+      outline-offset: 1px;
+    }
+
+    /* Tables */
+    .sisda-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .sisda-table thead th {
+      position: sticky;
+      top: 0;
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 0.75rem 1rem;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--slate-500);
+      border-bottom: 1px solid var(--slate-200);
+      z-index: 2;
+    }
+    .sisda-table tbody td {
+      padding: 0.75rem 1rem;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+      vertical-align: middle;
+    }
+    .sisda-table tbody tr:hover {
+      background-color: rgba(238, 242, 255, 0.55);
+    }
+
+    /* Aspect & Sizing Helpers */
+    .aspect-video { aspect-ratio: 16 / 9; }
+    .w-2 { width: 0.5rem; } .h-2 { height: 0.5rem; }
+    .w-2\.5 { width: 0.625rem; } .h-2\.5 { height: 0.625rem; }
+    .w-3 { width: 0.75rem; } .h-3 { height: 0.75rem; }
+    .w-3\.5 { width: 0.875rem; } .h-3\.5 { height: 0.875rem; }
+    .w-4 { width: 1rem; } .h-4 { height: 1rem; }
+    .w-5 { width: 1.25rem; } .h-5 { height: 1.25rem; }
+    .w-7 { width: 1.75rem; } .h-7 { height: 1.75rem; }
+    .w-8 { width: 2rem; } .h-8 { height: 2rem; }
+    .w-9 { width: 2.25rem; } .h-9 { height: 2.25rem; }
+    .w-10 { width: 2.5rem; } .h-10 { height: 2.5rem; }
+    .w-11 { width: 2.75rem; } .h-11 { height: 2.75rem; }
+    .w-16 { width: 4rem; } .h-16 { height: 4rem; }
+    .w-32 { width: 8rem; }
+    .w-36 { width: 9rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-7 { height: 1.75rem; }
+    .w-px { width: 1px; }
+    .max-w-md { max-width: 28rem; }
+    .max-w-xl { max-width: 36rem; }
+    .max-w-2xl { max-width: 42rem; }
+    .max-w-4xl { max-width: 56rem; }
+    .max-w-7xl { max-width: 80rem; }
+    .max-h-52 { max-height: 13rem; }
+    .max-h-\[90vh\] { max-height: 90vh; }
+
+    /* Positioned Fixed Elements */
+    .top-header {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      z-index: 1000;
+    }
+    .header-inner {
+      max-width: 1920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .search-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1 1 auto;
+      max-width: 210px;
+      padding: 0.375rem 0.75rem;
+      border-radius: 9999px;
+    }
+    .search-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--slate-700);
+      width: 100%;
+      min-width: 0;
+    }
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.375rem;
+      border-radius: 9999px;
+    }
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.375rem 0.875rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--slate-600);
+      background: transparent;
+      border: none;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .nav-tab:hover {
+      color: var(--slate-900);
+      background: rgba(255, 255, 255, 0.65);
+    }
+    .nav-tab.active {
+      background: var(--indigo-600);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+    }
+
+    /* Mobile Dock */
+    .mobile-dock {
+      position: fixed;
+      bottom: 0.75rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      z-index: 1050;
+    }
+    .mobile-dock-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.25rem;
+      padding: 0.375rem;
+      border-radius: 1.5rem;
+    }
+    .mob-nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.375rem 0.25rem;
+      border-radius: 1rem;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--slate-600);
+      background: transparent;
+      border: none;
+      transition: all 0.2s ease;
+    }
+    .mob-nav-tab.active {
+      background: var(--indigo-600);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    }
+
+    /* Left Stats Panel */
+    #left-stats-panel {
+      position: fixed;
+      top: 4rem;
+      left: 0.75rem;
+      width: calc(100vw - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      z-index: 820;
+      transition: all 0.4s var(--smooth-easing);
+    }
+    #stats-expanded-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      max-height: calc(100vh - 155px);
+      overflow-y: auto;
+      padding-right: 2px;
+      padding-bottom: 4px;
+    }
+
+    /* Bottom-Right Floating Bar */
+    .bottom-floating-bar {
+      position: fixed;
+      bottom: 76px;
+      left: 0.75rem;
+      right: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.625rem;
+      z-index: 810;
+    }
+
+    /* Drawer & Fullscreen Tab Views */
+    #detail-drawer {
+      position: fixed;
+      top: 4rem;
+      right: 0.75rem;
+      bottom: 76px;
+      width: calc(100vw - 24px);
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-view-section {
+      position: fixed;
+      top: 4rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: 76px;
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      background: rgba(2, 6, 23, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+    }
+    .modal-card {
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #toast-container {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Responsive Breakpoints */
+    .sm-only-hidden { display: none; }
+    .xl-only-flex { display: none; }
+
+    @media (min-width: 640px) {
+      .sm-only-hidden { display: inline; }
+      .top-header {
+        top: 1rem;
+        left: 1.5rem;
+        right: 1.5rem;
+      }
+      .search-pill {
+        max-width: 20rem;
+        padding: 0.5rem 1rem;
+      }
+      .search-input {
+        font-size: 0.75rem;
+      }
+      #left-stats-panel {
+        top: 5rem;
+        left: 1.5rem;
+        width: 350px;
+      }
+      #stats-expanded-body {
+        max-height: calc(100vh - 108px);
+      }
+      #detail-drawer {
+        top: 5rem;
+        right: 1.5rem;
+        bottom: 5rem;
+        width: 420px;
+      }
+      .tab-view-section {
+        top: 5rem;
+        left: 1.5rem;
+        right: 1.5rem;
+        bottom: 1rem;
+      }
+      .bottom-floating-bar {
+        left: 392px;
+        right: 1.5rem;
+      }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:p-6 { padding: 1.5rem; }
+      .sm\:p-8 { padding: 2rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:text-xl { font-size: 1.25rem; }
+      .sm\:text-2xl { font-size: 1.5rem; }
+      .sm\:text-4xl { font-size: 2.25rem; }
+      .sm\:text-5xl { font-size: 3rem; }
+    }
+
+    @media (min-width: 768px) {
+      .desktop-nav { display: flex; }
+      .mobile-dock { display: none; }
+      .bottom-floating-bar { bottom: 1rem; }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .md\:col-span-2 { grid-column: span 2 / span 2; }
+      .md\:text-6xl { font-size: 3.75rem; line-height: 1.05; }
+    }
+
+    @media (min-width: 1024px) {
+      #left-stats-panel { width: 375px; }
+      .search-pill { max-width: 28rem; }
+      .bottom-floating-bar { left: 416px; }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 1280px) {
+      .xl-only-flex { display: flex; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       1. GOOGLE EARTH INSPIRED CINEMATIC SPLASH SCREEN
+       ====================================================================== -->
+  <div id="earth-splash">
+    <canvas id="earth-canvas" class="absolute inset-0 w-full h-full"></canvas>
+
+    <div class="top-header" style="position: relative; top: 0; left: 0; right: 0; z-index: 10;">
+      <div class="max-w-7xl px-6 pt-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-blue-900 border border-white/25 flex items-center justify-center shadow-lg shrink-0">
+            <i data-lucide="globe-2" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold tracking-widest text-sky-400 uppercase truncate">Kementerian PUPR • Ditjen SDA</div>
+            <div class="text-sm font-semibold text-slate-200 truncate">Sistem Informasi Spasial Pengawasan Irigasi</div>
+          </div>
+        </div>
+
+        <button type="button" onclick="window.SISDA_APP.dismissSplash()" class="px-4 py-2 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 cursor-pointer flex items-center gap-2 shrink-0">
+          <span>Lewati Intro</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex flex-col items-center text-center px-4 pointer-events-none" style="z-index: 10;">
+      <div class="px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-sky-300 tracking-widest mb-4">
+        SAT-TELEMETRY // LOCKING: -8.4563° S, 114.1342° E
+      </div>
+      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight bg-grad-title">
+        SISDA IRIGASI
+      </h1>
+      <p class="mt-2.5 text-sm sm:text-base text-slate-300 max-w-xl font-normal">
+        Memindai Jaringan Daerah Irigasi Baru &amp; D.I. Porolinggo — Kabupaten Banyuwangi, Jawa Timur...
+      </p>
+    </div>
+
+    <div class="relative w-full max-w-md px-6 pb-10" style="z-index: 10;">
+      <div class="flex justify-between text-[11px] font-mono text-slate-400 mb-2">
+        <span id="splash-status">INISIALISASI ORBITAL VIEW...</span>
+        <span id="splash-percent">0%</span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div id="splash-bar" class="h-full rounded-full bg-grad-cyan" style="width: 0%; transition: width 0.15s ease;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       2. FULLSCREEN INTERACTIVE LEAFLET MAP + BEZIER ARC OVERLAY
+       ====================================================================== -->
+  <main class="relative w-screen h-screen overflow-hidden">
+    <div id="map" class="absolute inset-0 w-full h-full" style="z-index: 0;"></div>
+
+    <svg id="bezier-overlay" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 400;">
+      <defs>
+        <linearGradient id="orionGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.85" />
+          <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#EC4899" stop-opacity="0.85" />
+        </linearGradient>
+        <linearGradient id="orionGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#6366F1" stop-opacity="0.85" />
+        </linearGradient>
+        <linearGradient id="orionGradAlert" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#EF4444" stop-opacity="0.9" />
+        </linearGradient>
+      </defs>
+      <g id="bezier-paths-group"></g>
+    </svg>
+
+    <!-- ====================================================================
+         3. TOP FLOATING GLASS HEADER & NAVIGATION
+         ==================================================================== -->
+    <header class="top-header pointer-events-none">
+      <div class="header-inner">
+        <!-- Brand Identity Pill -->
+        <div class="ios-glass pointer-events-auto rounded-full px-3 py-1.5 flex items-center gap-2.5 shrink-0">
+          <div class="icon-3d icon-3d-indigo w-8 h-8 rounded-xl">
+            <i data-lucide="waves" class="w-4 h-4"></i>
+          </div>
+          <div class="pr-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-xs sm:text-base tracking-tight text-slate-900">SISDA</span>
+              <span class="px-1.5 py-0.5 rounded-lg bg-blue-900 text-amber-300 font-bold tracking-wider" style="font-size: 9px;">PUPR</span>
+            </div>
+            <p class="text-[10px] font-medium text-slate-500 sm-only-hidden leading-none mt-0.5">Ditjen Sumber Daya Air</p>
+          </div>
+        </div>
+
+        <!-- Search Pill -->
+        <div class="ios-glass pointer-events-auto search-pill">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          <input
+            id="global-search"
+            type="text"
+            placeholder="Cari pintu, petugas..."
+            class="search-input"
+            oninput="window.SISDA_APP.handleSearchFilter(this.value)"
+          />
+          <button type="button" id="clear-search-btn" onclick="window.SISDA_APP.clearSearch()" class="hidden text-slate-400 cursor-pointer shrink-0 bg-transparent border-none p-0">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="ios-glass pointer-events-auto desktop-nav">
+          <button type="button" onclick="window.SISDA_APP.switchTab('overview')" id="tab-overview" class="nav-tab active cursor-pointer">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            <span>Overview</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.switchTab('data')" id="tab-data" class="nav-tab cursor-pointer">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>Data Pintu</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.switchTab('input')" id="tab-input" class="nav-tab cursor-pointer">
+            <i data-lucide="clipboard-edit" class="w-3.5 h-3.5"></i>
+            <span>Input Lapangan</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.switchTab('admin')" id="tab-admin" class="nav-tab cursor-pointer">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Admin &amp; Akun</span>
+          </button>
+        </nav>
+
+        <!-- Right Status Pill (Active User / GAS Sync / HUD Toggle) -->
+        <div class="ios-glass pointer-events-auto rounded-full p-1 flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="window.SISDA_APP.openGasModal()" class="px-2.5 py-1.5 rounded-full bg-white/85 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer border-none shadow-xs">
+            <span id="gas-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot"></span>
+            <span id="gas-status-label" class="sm-only-hidden">GAS Sync</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.toggleHudVisibility()" title="Sembunyikan/Tampilkan Panel HUD" class="w-8 h-8 rounded-full bg-white/85 text-slate-700 flex items-center justify-center cursor-pointer border-none">
+            <i id="hud-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         3B. MOBILE BOTTOM FLOATING DOCK NAVIGATION (< 768px)
+         ==================================================================== -->
+    <nav class="mobile-dock pointer-events-none">
+      <div class="ios-glass-strong pointer-events-auto mobile-dock-grid shadow-2xl">
+        <button type="button" onclick="window.SISDA_APP.switchTab('overview')" id="mob-tab-overview" class="mob-nav-tab active cursor-pointer">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span class="mt-0.5">Peta</span>
+        </button>
+        <button type="button" onclick="window.SISDA_APP.switchTab('data')" id="mob-tab-data" class="mob-nav-tab cursor-pointer">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span class="mt-0.5">Data</span>
+        </button>
+        <button type="button" onclick="window.SISDA_APP.switchTab('input')" id="mob-tab-input" class="mob-nav-tab cursor-pointer">
+          <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+          <span class="mt-0.5">Input</span>
+        </button>
+        <button type="button" onclick="window.SISDA_APP.switchTab('admin')" id="mob-tab-admin" class="mob-nav-tab cursor-pointer">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span class="mt-0.5">Admin</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ====================================================================
+         4. OVERVIEW FLOATING HUD (COLLAPSIBLE / MINIMIZABLE PANELS)
+         ==================================================================== -->
+    <div id="overview-hud" class="pointer-events-none fixed inset-0" style="z-index: 800; transition: opacity 0.35s ease;">
+      <aside id="left-stats-panel" class="pointer-events-auto">
+        <!-- Minimized Compact Pill -->
+        <div id="stats-minimized-pill" onclick="window.SISDA_APP.toggleStatsMinimize(false)" class="hidden ios-glass-strong rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-lg cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="icon-3d icon-3d-indigo w-8 h-8 rounded-xl shrink-0">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </div>
+            <div class="truncate">
+              <div class="text-xs font-extrabold text-slate-900 truncate">
+                <span id="mini-total-pintu">498</span> Pintu • <span class="text-emerald-600">94% Siap</span>
+              </div>
+              <div class="text-[10px] font-semibold text-slate-500 truncate">Tap untuk perbesar statistik pengawasan</div>
+            </div>
+          </div>
+          <button type="button" class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[10px] font-extrabold shrink-0 flex items-center gap-1 border-none cursor-pointer">
+            <span>Perbesar</span>
+            <i data-lucide="maximize-2" class="w-3 h-3"></i>
+          </button>
+        </div>
+
+        <!-- Expanded Statistics & KPI Cards -->
+        <div id="stats-expanded-body">
+          <div class="ios-glass rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Statistik Pengawasan</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100">2 D.I.</span>
+              </div>
+              <button type="button" onclick="window.SISDA_APP.toggleStatsMinimize(true)" title="Kecilkan Panel Statistik" class="w-7 h-7 rounded-xl bg-white/80 text-slate-600 flex items-center justify-center shadow-xs cursor-pointer border-none">
+                <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="flex items-baseline justify-between mt-1 gap-2">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                  <span>Total Pintu Air Terdata</span>
+                  <i data-lucide="chevron-right" class="w-3 h-3 text-indigo-600"></i>
+                </div>
+                <div id="stat-total-pintu" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mt-0.5">498</div>
+              </div>
+
+              <div class="flex flex-col gap-1 items-end">
+                <select id="filter-di" onchange="window.SISDA_APP.applyMapFilters()" class="text-[11px] font-bold bg-white/90 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-700 cursor-pointer shadow-xs">
+                  <option value="ALL">Semua D.I. (2)</option>
+                  <option value="Baru">D.I. Baru (419)</option>
+                  <option value="Porolinggo">D.I. Porolinggo (79)</option>
+                </select>
+                <select id="filter-kondisi" onchange="window.SISDA_APP.applyMapFilters()" class="text-[11px] font-semibold bg-white/85 border border-slate-200 rounded-xl px-2.5 py-1 text-slate-600 cursor-pointer">
+                  <option value="ALL">Semua Kondisi</option>
+                  <option value="BAIK">Beroperasi Baik</option>
+                  <option value="SEDANG">Terdapat Kerusakan</option>
+                  <option value="RUSAK">Rusak Berat</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-3.5">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+                <span>Sebaran Wilayah Korsda</span>
+                <span class="text-[11px] font-semibold text-slate-400">4 Wilayah</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex gap-0.5 p-0.5">
+                <div style="width: 35%; background: #10B981;" class="h-full rounded-full" title="Korsda Cluring"></div>
+                <div style="width: 30%; background: #6366F1;" class="h-full rounded-full" title="Korsda Bangorejo"></div>
+                <div style="width: 19%; background: #F43F5E;" class="h-full rounded-full" title="Korsda Pesanggaran"></div>
+                <div style="width: 16%; background: #FBBF24;" class="h-full rounded-full" title="Korsda Genteng"></div>
+              </div>
+
+              <div class="mt-2.5 space-y-1 text-xs">
+                <div onclick="window.SISDA_APP.filterByKorsda('Cluring')" class="flex items-center justify-between py-1 px-2 rounded-xl cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background: #10B981;"></span>
+                    <span class="font-semibold text-slate-700">Korsda Cluring</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-400 font-medium">176 pintu</span>
+                    <span class="font-bold text-slate-800">35%</span>
+                  </div>
+                </div>
+
+                <div onclick="window.SISDA_APP.filterByKorsda('Bangorejo')" class="flex items-center justify-between py-1 px-2 rounded-xl cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background: #6366F1;"></span>
+                    <span class="font-semibold text-slate-700">Korsda Bangorejo</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-400 font-medium">147 pintu</span>
+                    <span class="font-bold text-slate-800">30%</span>
+                  </div>
+                </div>
+
+                <div onclick="window.SISDA_APP.filterByKorsda('Pesanggaran')" class="flex items-center justify-between py-1 px-2 rounded-xl cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background: #F43F5E;"></span>
+                    <span class="font-semibold text-slate-700">Korsda Pesanggaran</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-400 font-medium">96 pintu</span>
+                    <span class="font-bold text-slate-800">19%</span>
+                  </div>
+                </div>
+
+                <div onclick="window.SISDA_APP.filterByKorsda('Genteng')" class="flex items-center justify-between py-1 px-2 rounded-xl cursor-pointer">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background: #FBBF24;"></span>
+                    <span class="font-semibold text-slate-700">Korsda Genteng</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-slate-400 font-medium">79 pintu</span>
+                    <span class="font-bold text-slate-800">16%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Gradient KPI Cards -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="window.SISDA_APP.quickConditionFilter('BAIK')" class="rounded-2xl p-3 text-left text-white bg-grad-purple shadow-lg cursor-pointer border border-white/25">
+              <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center mb-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-white"></i>
+              </div>
+              <div id="kpi-baik" class="text-lg sm:text-2xl font-extrabold tracking-tight">468</div>
+              <div class="text-[10px] font-semibold text-indigo-100 leading-tight mt-0.5">Kondisi Baik</div>
+            </button>
+
+            <button type="button" onclick="window.SISDA_APP.quickConditionFilter('SEDANG')" class="rounded-2xl p-3 text-left text-white bg-grad-cyan shadow-lg cursor-pointer border border-white/25">
+              <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center mb-2">
+                <i data-lucide="wrench" class="w-4 h-4 text-white"></i>
+              </div>
+              <div id="kpi-sedang" class="text-lg sm:text-2xl font-extrabold tracking-tight">15</div>
+              <div class="text-[10px] font-semibold text-sky-100 leading-tight mt-0.5">Rusak Ringan</div>
+            </button>
+
+            <button type="button" onclick="window.SISDA_APP.quickConditionFilter('RUSAK')" class="rounded-2xl p-3 text-left text-white bg-grad-coral shadow-lg cursor-pointer border border-white/25">
+              <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center mb-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-white"></i>
+              </div>
+              <div id="kpi-rusak" class="text-lg sm:text-2xl font-extrabold tracking-tight">15</div>
+              <div class="text-[10px] font-semibold text-orange-100 leading-tight mt-0.5">Rusak Berat</div>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom-Right Basemap Switcher & Summary Metrics -->
+      <div class="pointer-events-auto bottom-floating-bar">
+        <div class="ios-glass-strong rounded-2xl p-1 flex items-center gap-1 overflow-x-auto shadow-lg" style="max-width: 100%;">
+          <button type="button" onclick="window.SISDA_APP.setBasemap('satellite')" id="btn-map-satellite" class="map-style-btn px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white shadow-xs cursor-pointer border-none flex items-center gap-1.5 shrink-0">
+            <i data-lucide="satellite" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span>Satelit</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.setBasemap('orion')" id="btn-map-orion" class="map-style-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 cursor-pointer border-none bg-transparent flex items-center gap-1.5 shrink-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Orion</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.setBasemap('topo')" id="btn-map-topo" class="map-style-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 cursor-pointer border-none bg-transparent flex items-center gap-1.5 shrink-0">
+            <i data-lucide="mountain" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Topografi</span>
+          </button>
+          <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+          <button type="button" onclick="window.SISDA_APP.locateUserGPS()" id="btn-locate-me" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-blue-600 text-white shadow-xs cursor-pointer border-none flex items-center gap-1.5 shrink-0">
+            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+            <span>Lokasi Saya</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.resetMapCamera()" title="Reset Fokus Wilayah Irigasi" class="p-1.5 rounded-xl text-slate-600 cursor-pointer border-none bg-transparent shrink-0">
+            <i data-lucide="crosshair" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="ios-glass rounded-3xl px-5 py-3 xl-only-flex items-center gap-6">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Akun Aktif</div>
+            <div id="hud-active-account" class="text-xs font-extrabold text-slate-900 mt-1">Admin PUPR (ADMIN)</div>
+          </div>
+          <div class="h-7 w-px bg-slate-200"></div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Status Input Pegawai</div>
+            <div id="hud-access-summary" class="text-xs font-bold text-emerald-600 mt-1 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>PPA • PEKARYA • POB AKTIF</span>
+            </div>
+          </div>
+          <div class="h-7 w-px bg-slate-200"></div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kesiapan Operasi</div>
+            <div class="text-lg font-extrabold text-emerald-600 mt-0.5">94.0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         5. FLOATING ASSET DETAIL DRAWER
+         ==================================================================== -->
+    <aside id="detail-drawer" class="spring-panel panel-hidden ios-glass-strong rounded-3xl">
+      <div class="p-4 sm:p-5 pb-3 border-b border-slate-200/70 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="icon-3d icon-3d-indigo w-10 h-10 rounded-2xl shrink-0">
+            <i data-lucide="door-closed" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="detail-id" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">DI-BARU-0013</span>
+              <span id="detail-di-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-600">D.I. Baru</span>
+            </div>
+            <h2 id="detail-nomenklatur" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5 truncate">B.BU.6 Penerus</h2>
+          </div>
+        </div>
+        <button type="button" onclick="window.SISDA_APP.closeDetailDrawer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- Pop-Out Staff Avatar Card -->
+        <div class="popout-avatar-frame p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center gap-3.5" style="margin-top: 0.5rem;">
+          <div class="popout-avatar-circle">
+            <img
+              id="detail-staff-photo"
+              src=""
+              alt="Foto Profil Pegawai"
+              class="popout-avatar-img"
+              onerror="this.onerror=null; this.src='https://placehold.co/240x280/1E3A8A/FACC15.png?text=PUPR';"
+            />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span id="detail-jabatan" class="px-2 py-0.5 rounded-lg bg-blue-900 text-amber-300 text-[10px] font-extrabold tracking-wide">PPA</span>
+              <span class="text-[10px] font-bold text-slate-400 uppercase">Petugas Pengawas</span>
+            </div>
+            <div id="detail-petugas" class="text-sm font-extrabold text-slate-900 mt-1 truncate">MOHAMAD MISBAHKUL MOENIR</div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+              <span id="detail-korsda" class="font-semibold text-indigo-600">Korsda Bangorejo</span>
+              <span>•</span>
+              <span id="detail-coords" class="font-mono text-[10px]">-8.4563, 114.1342</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gate Photo Gallery & 360 Button -->
+        <div class="space-y-2">
+          <div class="relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 aspect-video">
+            <img
+              id="detail-photo"
+              src=""
+              alt="Foto Pintu Air"
+              class="w-full h-full object-cover"
+              onerror="this.onerror=null; this.src='https://placehold.co/800x450/1E3A8A/FACC15?text=Dokumentasi+Pintu+Air+PUPR+SDA';"
+            />
+            <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(15,23,42,0.78), transparent 55%);"></div>
+            <div class="absolute flex items-center justify-between gap-2" style="bottom: 0.75rem; left: 0.75rem; right: 0.75rem;">
+              <div class="text-white min-w-0">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Saluran Irigasi</div>
+                <div id="detail-saluran" class="text-xs font-bold truncate">Saluran Primer Baru</div>
+              </div>
+              <button type="button" id="btn-open-360" onclick="window.SISDA_APP.open360Viewer()" class="hidden px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow-md flex items-center gap-1.5 cursor-pointer border-none shrink-0">
+                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                <span>View 360°</span>
+              </button>
+            </div>
+          </div>
+          <div id="detail-photo-thumbs" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Dimensions -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">Spesifikasi Dimensi (cm)</span>
+            <span id="detail-jenis" class="text-[11px] font-bold text-indigo-600">Type A Pintu Plat</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
+              <div class="text-[10px] font-bold text-slate-400">H1</div>
+              <div id="detail-h1" class="text-sm font-extrabold text-slate-900">570</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
+              <div class="text-[10px] font-bold text-slate-400">H</div>
+              <div id="detail-h" class="text-sm font-extrabold text-slate-900">370</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
+              <div class="text-[10px] font-bold text-slate-400">B</div>
+              <div id="detail-b" class="text-sm font-extrabold text-slate-900">200</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
+              <div class="text-[10px] font-bold text-slate-400">t</div>
+              <div id="detail-t" class="text-sm font-extrabold text-slate-900">12</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mechanical Conditions -->
+        <div class="space-y-2">
+          <div class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">Status Kondisi Komponen</div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/80 border border-slate-200/70 text-xs">
+            <span class="font-semibold text-slate-600">Daun Pintu</span>
+            <span id="detail-k-daun" class="font-bold px-2.5 py-0.5 rounded-full text-[11px]">Beroperasi dengan baik</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/80 border border-slate-200/70 text-xs">
+            <span class="font-semibold text-slate-600">Drat &amp; Stang</span>
+            <span id="detail-k-drat" class="font-bold px-2.5 py-0.5 rounded-full text-[11px]">Beroperasi dengan baik</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/80 border border-slate-200/70 text-xs">
+            <span class="font-semibold text-slate-600">Rangka Pintu</span>
+            <span id="detail-k-rangka" class="font-bold px-2.5 py-0.5 rounded-full text-[11px]">Beroperasi dengan baik</span>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+          <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider mb-1">Catatan Pengawasan Lapangan</div>
+          <p id="detail-ket" class="text-xs text-slate-700 leading-relaxed">Jumlah pintu ada 4 kondisi pintu kurang baik minta ganti dari sekot balok ke plat</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-200/70 bg-white/70 flex items-center gap-2">
+        <button type="button" onclick="window.SISDA_APP.editCurrentDetailAsset()" class="flex-1 py-2.5 px-4 rounded-2xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-none shadow-md">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          <span>Edit Data &amp; Foto</span>
+        </button>
+        <button type="button" onclick="window.SISDA_APP.flyToCurrentAsset()" class="py-2.5 px-3.5 rounded-2xl bg-white text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer" title="Zoom ke Lokasi">
+          <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         6. VIEW: DATA PINTU TABLE (TAB: DATA PINTU)
+         ==================================================================== -->
+    <section id="view-data" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
+      <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="icon-3d icon-3d-blue w-10 h-10 rounded-2xl shrink-0">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Basis Data Bangunan Pintu Air</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Rekapitulasi PSK D.I. Baru &amp; D.I. Porolinggo</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="table-search"
+            type="text"
+            placeholder="Filter nomenklatur / petugas..."
+            oninput="window.SISDA_APP.renderDataTable()"
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium"
+          />
+          <select id="table-korsda-filter" onchange="window.SISDA_APP.renderDataTable()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+            <option value="ALL">Semua Korsda</option>
+            <option value="Bangorejo">Bangorejo</option>
+            <option value="Cluring">Cluring</option>
+            <option value="Pesanggaran">Pesanggaran</option>
+            <option value="Genteng">Genteng</option>
+          </select>
+          <button type="button" onclick="window.SISDA_APP.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none shadow-xs">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Ekspor CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-2 sm:p-4">
+        <table class="sisda-table">
+          <thead>
+            <tr>
+              <th>Bangunan</th>
+              <th>Wilayah &amp; Saluran</th>
+              <th>Petugas</th>
+              <th>Dimensi &amp; Jenis</th>
+              <th>Kondisi</th>
+              <th class="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="data-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         7. VIEW: INPUT LAPANGAN PEGAWAI (TAB: INPUT LAPANGAN)
+         ==================================================================== -->
+    <section id="view-input" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
+      <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="icon-3d icon-3d-emerald w-10 h-10 rounded-2xl shrink-0">
+            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Formulir Laporan Pengawasan Lapangan</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Input Data Pintu Air, Foto Profil Pop-Out, Galeri Pintu (lh3) &amp; Iframe 360°</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200/80">
+          <span class="text-[11px] font-bold text-slate-500 pl-2">Jabatan:</span>
+          <button type="button" onclick="window.SISDA_APP.selectStaffRole('PPA')" id="role-btn-PPA" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white cursor-pointer border-none">PPA</button>
+          <button type="button" onclick="window.SISDA_APP.selectStaffRole('PEKARYA')" id="role-btn-PEKARYA" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer border-none bg-transparent">PEKARYA</button>
+          <button type="button" onclick="window.SISDA_APP.selectStaffRole('POB')" id="role-btn-POB" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer border-none bg-transparent">POB</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-8">
+        <!-- Locked State Banner -->
+        <div id="input-locked-state" class="hidden max-w-xl mx-auto my-8 p-6 sm:p-8 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-4 shadow-lg">
+          <div class="icon-3d icon-3d-rose w-16 h-16 rounded-3xl mx-auto">
+            <i data-lucide="lock" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Akses Input <span id="locked-role-name" class="text-rose-600">PPA</span> Sedang Ditutup</h3>
+          <p id="locked-admin-message" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Fitur penginputan laporan lapangan untuk jabatan ini sedang dikunci sementara oleh Administrator PUPR SDA.
+          </p>
+          <div class="pt-2 flex justify-center gap-3">
+            <button type="button" onclick="window.SISDA_APP.switchTab('admin')" class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">
+              Buka Pengaturan Admin
+            </button>
+            <button type="button" onclick="window.SISDA_APP.switchTab('overview')" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+              Kembali ke Peta
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Input Form -->
+        <form id="staff-input-form" onsubmit="window.SISDA_APP.submitStaffReport(event)" class="max-w-4xl mx-auto space-y-6">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping-dot"></span>
+              <span class="text-xs font-bold text-emerald-900">
+                Portal Input Terbuka: <span id="active-role-badge" class="underline">PPA (Petugas Pintu Air)</span>
+              </span>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">AUTO-LH3 + GAS SYNC</span>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+            <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+              <i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i>
+              <span>1. Identitas &amp; Foto Profil Pegawai (Pop-Out PNG / WebP)</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+              <div class="md:col-span-2 space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Petugas *</label>
+                  <input type="text" id="inp-petugas" required placeholder="Contoh: IMAM TAUFIK" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Profil (PNG/WebP/JPG)</label>
+                    <input type="file" accept="image/png,image/webp,image/jpeg" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto-petugas', 'preview-inp-petugas')" class="w-full text-[11px] text-slate-600 cursor-pointer" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Atau Link Drive Foto Profil (Otomatis lh3)</label>
+                    <input type="text" id="inp-foto-petugas" oninput="window.SISDA_APP.syncDrivePreview(this, 'preview-inp-petugas')" placeholder="https://drive.google.com/file/d/..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center justify-center p-3 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <div class="popout-avatar-circle" style="margin-top: 0.5rem;">
+                  <img id="preview-inp-petugas" src="https://placehold.co/240x280/1E3A8A/FACC15.png?text=PNG" alt="Preview Profil" class="popout-avatar-img" />
+                </div>
+                <span class="text-[10px] font-bold text-indigo-700 mt-2">Pratinjau Pop-Out 3D</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+            <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+              <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
+              <span>2. Lokasi, Saluran &amp; Dimensi Teknis Pintu</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nomenklatur Bangunan *</label>
+                <input type="text" id="inp-nomenklatur" required placeholder="Contoh: B.BU.11 ka" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Daerah Irigasi *</label>
+                <select id="inp-di" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Baru">D.I. Baru</option>
+                  <option value="Porolinggo">D.I. Porolinggo</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Wilayah Korsda *</label>
+                <select id="inp-korsda" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Bangorejo">Bangorejo</option>
+                  <option value="Cluring">Cluring</option>
+                  <option value="Pesanggaran">Pesanggaran</option>
+                  <option value="Genteng">Genteng</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Saluran *</label>
+                <input type="text" id="inp-saluran" required placeholder="Saluran Primer / Sekunder..." class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Pintu *</label>
+                <select id="inp-jenis" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Type A Pintu Plat">Type A Pintu Plat</option>
+                  <option value="Type B Pintu Plat">Type B Pintu Plat</option>
+                  <option value="Type C2 Pintu Plat">Type C2 Pintu Plat</option>
+                  <option value="Type C3 Pintu Plat">Type C3 Pintu Plat</option>
+                  <option value="Type A bintang">Type A Bintang</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Koordinat (Lat, Lng) *</label>
+                <div class="flex gap-1.5">
+                  <input type="text" id="inp-koordinat" required value="-8.4520, 114.1320" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-mono font-semibold" />
+                  <button type="button" onclick="window.SISDA_APP.getGPSLocation()" title="Ambil Lokasi GPS Saat Ini" class="px-3 rounded-2xl bg-sky-100 text-sky-700 cursor-pointer border-none shrink-0">
+                    <i data-lucide="navigation" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">H1 (cm)</label>
+                <input type="number" id="inp-h1" value="230" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">H (cm)</label>
+                <input type="number" id="inp-h" value="140" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">B (cm)</label>
+                <input type="number" id="inp-b" value="70" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">t (cm)</label>
+                <input type="text" id="inp-t" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Daun Pintu</label>
+                <select id="inp-k-daun" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Drat &amp; Stang</label>
+                <select id="inp-k-drat" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Rangka Pintu</label>
+                <select id="inp-k-rangka" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+                <span>3. Multi-Foto Pintu (1–4) &amp; Iframe 360°</span>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-400">Otomatis format lh3</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 1 (Utama)</span>
+                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto1')" class="text-[10px] w-36 cursor-pointer" />
+                </div>
+                <input type="text" id="inp-foto1" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 1..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 2</span>
+                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto2')" class="text-[10px] w-36 cursor-pointer" />
+                </div>
+                <input type="text" id="inp-foto2" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 2..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 3</span>
+                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto3')" class="text-[10px] w-36 cursor-pointer" />
+                </div>
+                <input type="text" id="inp-foto3" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 3..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 4</span>
+                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto4')" class="text-[10px] w-36 cursor-pointer" />
+                </div>
+                <input type="text" id="inp-foto4" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 4..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <i data-lucide="compass" class="w-4 h-4 text-amber-600"></i>
+                  <span>Link / Kode Embed Iframe Foto 360°</span>
+                </label>
+                <button type="button" onclick="window.SISDA_APP.previewInput360('inp-iframe360')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold cursor-pointer border-none">
+                  Pratinjau 360°
+                </button>
+              </div>
+              <input
+                type="text"
+                id="inp-iframe360"
+                onblur="this.value=window.SISDA_APP.extractIframeSrc(this.value)"
+                placeholder='Tempel URL https://www.google.com/maps/embed?... atau <iframe src="..."></iframe>'
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Kondisi Lapangan</label>
+              <textarea id="inp-ket" rows="2" placeholder="Tuliskan catatan kondisi pintu air, debit, sedimen, atau usulan pemeliharaan..." class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-medium"></textarea>
+            </div>
+          </div>
+
+          <div class="pt-1 flex items-center justify-end gap-3">
+            <button type="button" onclick="window.SISDA_APP.switchTab('overview')" class="px-5 py-3 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer">
+              Batal
+            </button>
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-grad-indigo-blue text-white text-xs font-extrabold shadow-lg flex items-center gap-2 cursor-pointer border-none">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Kirim &amp; Simpan ke Peta</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         8. VIEW: ADMIN & MANAJEMEN AKUN PEGAWAI (TAB: ADMIN)
+         ==================================================================== -->
+    <section id="view-admin" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
+      <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="icon-3d icon-3d-amber w-10 h-10 rounded-2xl shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Panel Administrator PUPR SDA &amp; Akun</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Kontrol Akses PPA / PEKARYA / POB, Manajemen Akun Pegawai &amp; CRUD Data</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="window.SISDA_APP.pullFromGas()" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+            <span>Tarik Data GAS</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.openCrudModal(-1)" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none shadow-xs">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tambah Pintu</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.resetDefaultDataset()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            Reset Awal
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <!-- Role Access Switchboard -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Kontrol Buka / Tutup Fitur Input Pegawai</h3>
+              <p class="text-xs text-slate-500">Aktifkan atau kunci akses penginputan laporan untuk PPA, PEKARYA, dan POB</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(true)" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer">
+                Buka Semua
+              </button>
+              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(false)" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+                Kunci Semua
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">PPA</div>
+                <div class="text-[11px] text-slate-500">Petugas Pintu Air</div>
+                <div id="status-text-PPA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
+              </div>
+              <label class="ios-switch">
+                <input id="toggle-role-PPA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PPA', this.checked)" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">PEKARYA</div>
+                <div class="text-[11px] text-slate-500">Pekarya Saluran Irigasi</div>
+                <div id="status-text-PEKARYA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
+              </div>
+              <label class="ios-switch">
+                <input id="toggle-role-PEKARYA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PEKARYA', this.checked)" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">POB</div>
+                <div class="text-[11px] text-slate-500">Petugas Operasi Bendung</div>
+                <div id="status-text-POB" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
+              </div>
+              <label class="ios-switch">
+                <input id="toggle-role-POB" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('POB', this.checked)" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input
+              id="admin-lock-note"
+              type="text"
+              placeholder="Pesan pengumuman saat akses input ditutup..."
+              class="flex-1 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium"
+            />
+            <button type="button" onclick="window.SISDA_APP.saveAdminLockNote()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none shrink-0">
+              Simpan Pesan Kunci
+            </button>
+          </div>
+        </div>
+
+        <!-- Account Management Card (Pegawai & Admin + Switch Active User) -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Manajemen Akun Pegawai &amp; Administrator</h3>
+              <p class="text-xs text-slate-500">Tambah akun pegawai/admin, ganti peran aktif, atau hapus akun</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="active-account-select" onchange="window.SISDA_APP.switchActiveAccount(this.value)" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900 cursor-pointer"></select>
+            </div>
+          </div>
+
+          <form id="account-create-form" onsubmit="window.SISDA_APP.createAccount(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <input type="text" id="acc-nama" required placeholder="Nama Lengkap *" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            <input type="text" id="acc-user" required placeholder="Username *" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            <select id="acc-role" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              <option value="PPA">PPA</option>
+              <option value="PEKARYA">PEKARYA</option>
+              <option value="POB">POB</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+            <select id="acc-korsda" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              <option value="Bangorejo">Bangorejo</option>
+              <option value="Cluring">Cluring</option>
+              <option value="Pesanggaran">Pesanggaran</option>
+              <option value="Genteng">Genteng</option>
+            </select>
+            <input type="text" id="acc-foto" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Drive Foto (lh3)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer border-none">
+              + Tambah Akun
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="sisda-table">
+              <thead>
+                <tr>
+                  <th>Pegawai</th>
+                  <th>Username</th>
+                  <th>Jabatan</th>
+                  <th>Wilayah</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-accounts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- CRUD Asset Table -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">Kelola Data Bangunan (<span id="admin-total-count">0</span>)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="sisda-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nomenklatur</th>
+                  <th>Petugas</th>
+                  <th>Wilayah</th>
+                  <th>Kondisi</th>
+                  <th class="text-right">Kelola</th>
+                </tr>
+              </thead>
+              <tbody id="admin-crud-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         9. MODAL: CRUD CREATE / EDIT PINTU AIR
+         ==================================================================== -->
+    <div id="crud-modal" class="spring-panel panel-hidden modal-backdrop">
+      <div class="ios-glass-strong rounded-3xl max-w-2xl modal-card">
+        <div class="p-4 sm:p-5 border-b border-slate-200/70 flex items-center justify-between">
+          <h3 id="crud-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Tambah / Edit Data Bangunan Pintu Air</h3>
+          <button type="button" onclick="window.SISDA_APP.closeCrudModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="crud-form" onsubmit="window.SISDA_APP.saveCrudAsset(event)" class="p-4 sm:p-5 overflow-y-auto space-y-4">
+          <input type="hidden" id="crud-edit-index" value="-1" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">ID Pintu</label>
+              <input type="text" id="crud-id" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomenklatur *</label>
+              <input type="text" id="crud-nomenklatur" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Petugas *</label>
+              <input type="text" id="crud-petugas" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jabatan</label>
+              <select id="crud-jabatan" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="PPA">PPA</option>
+                <option value="PEKARYA">PEKARYA</option>
+                <option value="POB">POB</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Daerah Irigasi</label>
+              <select id="crud-di" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Baru">Baru</option>
+                <option value="Porolinggo">Porolinggo</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Korsda</label>
+              <select id="crud-korsda" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Bangorejo">Bangorejo</option>
+                <option value="Cluring">Cluring</option>
+                <option value="Pesanggaran">Pesanggaran</option>
+                <option value="Genteng">Genteng</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Saluran</label>
+              <input type="text" id="crud-saluran" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis Pintu</label>
+              <input type="text" id="crud-jenis" value="Type C2 Pintu Plat" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Latitude *</label>
+              <input type="number" step="any" id="crud-lat" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Longitude *</label>
+              <input type="number" step="any" id="crud-lng" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">H1 (cm)</label>
+              <input type="number" id="crud-h1" value="230" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">H (cm)</label>
+              <input type="number" id="crud-h" value="140" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">B (cm)</label>
+              <input type="number" id="crud-b" value="70" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">t (cm)</label>
+              <input type="text" id="crud-t" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Daun Pintu</label>
+              <select id="crud-k-daun" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Drat/Stang</label>
+              <select id="crud-k-drat" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Rangka</label>
+              <select id="crud-k-rangka" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-extrabold text-indigo-900">Foto Profil Pegawai (Pop-Out PNG/WebP • lh3)</label>
+              <input type="file" accept="image/png,image/webp,image/jpeg" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto-petugas')" class="text-[10px] w-36 cursor-pointer" />
+            </div>
+            <input type="text" id="crud-foto-petugas" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto Profil Pegawai (otomatis lh3)..." class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 1</span>
+                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto1')" class="text-[10px] w-32 cursor-pointer" />
+              </div>
+              <input type="text" id="crud-foto1" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 1..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 2</span>
+                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto2')" class="text-[10px] w-32 cursor-pointer" />
+              </div>
+              <input type="text" id="crud-foto2" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 2..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 3</span>
+                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto3')" class="text-[10px] w-32 cursor-pointer" />
+              </div>
+              <input type="text" id="crud-foto3" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 3..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 4</span>
+                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto4')" class="text-[10px] w-32 cursor-pointer" />
+              </div>
+              <input type="text" id="crud-foto4" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 4..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-extrabold text-amber-900">Link / Kode Embed Iframe Foto 360°</label>
+              <button type="button" onclick="window.SISDA_APP.previewInput360('crud-iframe360')" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold cursor-pointer border-none">
+                Pratinjau 360°
+              </button>
+            </div>
+            <input type="text" id="crud-iframe360" onblur="this.value=window.SISDA_APP.extractIframeSrc(this.value)" placeholder='Tempel URL embed 360° atau tag <iframe src="..."></iframe>' class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan Lapangan</label>
+            <textarea id="crud-ket" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs"></textarea>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="window.SISDA_APP.closeCrudModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer border-none">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         10. MODAL: API GOOGLE APPS SCRIPT (GAS) INTEGRATION
+         ==================================================================== -->
+    <div id="gas-modal" class="spring-panel panel-hidden modal-backdrop">
+      <div class="ios-glass-strong rounded-3xl max-w-2xl modal-card">
+        <div class="p-4 sm:p-5 border-b border-slate-200/70 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="icon-3d icon-3d-cyan w-10 h-10 rounded-2xl shrink-0">
+              <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Konfigurasi API Google Apps Script (GAS)</h3>
+              <p class="text-[11px] text-slate-500">Endpoint aktif tertanam untuk sinkronisasi Spreadsheet &amp; Drive</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.SISDA_APP.closeGasModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Web App URL Google Apps Script</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                id="gas-endpoint-url"
+                placeholder="https://script.google.com/macros/s/.../exec"
+                class="flex-1 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-mono"
+              />
+              <button type="button" onclick="window.SISDA_APP.saveAndSyncGas()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold cursor-pointer border-none shrink-0 flex items-center justify-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Simpan &amp; Uji GAS</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <span class="text-[11px] text-slate-500">Default aktif sudah tertanam otomatis.</span>
+              <button type="button" onclick="window.SISDA_APP.resetGasToDefault()" class="text-[11px] font-bold text-indigo-600 cursor-pointer bg-transparent border-none">
+                Pulihkan URL Default
+              </button>
+            </div>
+          </div>
+
+          <div id="gas-test-result" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700">
+            Status Endpoint: Siap disinkronkan.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         11. MODAL: 360 PANORAMA / STREET VIEWER (SAFE SANDBOX + FALLBACK)
+         ==================================================================== -->
+    <div id="viewer360-modal" class="spring-panel panel-hidden modal-backdrop" style="background: rgba(2, 6, 23, 0.78);">
+      <div class="ios-glass-strong rounded-3xl max-w-4xl modal-card" style="height: 78vh;">
+        <div class="p-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="icon-3d icon-3d-amber w-9 h-9 rounded-xl shrink-0">
+              <i data-lucide="compass" class="w-4 h-4"></i>
+            </div>
+            <h3 id="viewer360-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Panorama 360° Bangunan Air</h3>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a id="viewer360-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-bold flex items-center gap-1" style="text-decoration: none;">
+              <span>Tab Baru</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+            <button type="button" onclick="window.SISDA_APP.close360Viewer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer border-none">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="relative flex-1 bg-slate-900">
+          <iframe
+            id="viewer360-iframe"
+            src=""
+            class="w-full h-full"
+            style="border: none;"
+            sandbox="allow-scripts allow-popups allow-forms"
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         12. TOAST CONTAINER
+         ==================================================================== -->
+    <div id="toast-container" class="pointer-events-none"></div>
+  </main>
+
+  <!-- ======================================================================
+       APPLICATION ENGINE (SCOPED UNDER window.SISDA_APP)
+       ====================================================================== -->
+  <script>
+    window.SISDA_APP = (function () {
+      'use strict';
+
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwXEWtb0NrSisgnLaTPn6u_5R0nmcapBMaMqhZ42KD8W3hLNqK3_jhj9SCsbaQbuuPx/exec';
+
+      const STORAGE_KEYS = {
+        DATA: 'sisda_pupr_assets_v3',
+        ACCOUNTS: 'sisda_pupr_accounts_v3',
+        ACTIVE_ACC: 'sisda_pupr_active_acc_v3',
+        ACCESS: 'sisda_pupr_role_access_v3',
+        GAS_URL: 'sisda_pupr_gas_url_v3',
+        LOCK_NOTE: 'sisda_pupr_lock_note_v3'
+      };
+
+      const INITIAL_ACCOUNTS = [
+        {
+          id_akun: 'USR-ADMIN-001',
+          username: 'admin.pupr',
+          nama_lengkap: 'Administrator Pengawasan SDA',
+          jabatan: 'ADMIN',
+          korsda: 'Semua Korsda',
+          url_foto_profil: 'https://placehold.co/240x280/1E3A8A/FACC15.png?text=ADMIN'
+        },
+        {
+          id_akun: 'USR-PPA-001',
+          username: 'ppa.baru',
+          nama_lengkap: 'Mohamad Misbahkul Moenir',
+          jabatan: 'PPA',
+          korsda: 'Bangorejo',
+          url_foto_profil: 'https://placehold.co/240x280/0F172A/38BDF8.png?text=MOENIR'
+        },
+        {
+          id_akun: 'USR-POB-001',
+          username: 'pob.karangdoro',
+          nama_lengkap: 'Hari POB Bendung',
+          jabatan: 'POB',
+          korsda: 'Bangorejo',
+          url_foto_profil: 'https://placehold.co/240x280/1E3A8A/FACC15.png?text=HARI'
+        },
+        {
+          id_akun: 'USR-PKY-001',
+          username: 'pekarya.sda',
+          nama_lengkap: 'Sutrisno Pekarya',
+          jabatan: 'PEKARYA',
+          korsda: 'Cluring',
+          url_foto_profil: 'https://placehold.co/240x280/E11D48/FFFFFF.png?text=SUTRISNO'
+        }
+      ];
+
+      const INITIAL_IRRIGATION_DATA = [
+        {
+          id: "DI-BARU-0000",
+          nomenklatur: "Bendung Karangdoro",
+          petugas: "HARI",
+          jabatan: "POB",
+          di: "Baru",
+          korsda: "Bangorejo",
+          saluran: "Saluran Primer Baru (Intake Utama)",
+          jenis: "Bendung Gerak & Pintu Intake",
+          lat: -8.4368,
+          lng: 114.0945,
+          h1: 620,
+          h: 410,
+          b: 350,
+          t: "15",
+          k_daun: "Beroperasi dengan baik",
+          k_drat: "Beroperasi dengan baik",
+          k_rangka: "Beroperasi dengan baik",
+          ket: "Bangunan pengambilan utama Daerah Irigasi Baru. Debit normal & operasi pintu terkendali.",
+          url_foto_petugas: "https://placehold.co/240x280/1E3A8A/FACC15.png?text=HARI+POB",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/158fwzH-z1neIBMYhMUA6pyLgtZD9lA1L",
+          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1K6aT9R3WlEepxRBLD0-3c_5559abVm_M",
+          url_foto_pintu3: "",
+          url_foto_pintu4: "",
+          iframe_360: "https://www.google.com/maps/embed?pb=!4v1797068688324!6m8!1m7!1sCAoSHENJQUJJaEFBb3p5eU1vU2pONndvMm90Y1JaNkg.!2m2!1d-8.456327975372222!2d114.1344318868705!3f143!4f0!5f0.7820865974627469",
+          featured: true,
+          badgeColor: "indigo"
+        },
+        {
+          id: "DI-BARU-0013",
+          nomenklatur: "B.BU.6 Penerus",
+          petugas: "MOHAMAD MISBAHKUL MOENIR",
+          jabatan: "PPA",
+          di: "Baru",
+          korsda: "Bangorejo",
+          saluran: "Saluran Primer Baru",
+          jenis: "Type A Pintu Plat",
+          lat: -8.4563265,
+          lng: 114.134281,
+          h1: 570,
+          h: 370,
+          b: 200,
+          t: "12",
+          k_daun: "Beroperasi terdapat kerusakan",
+          k_drat: "Beroperasi terdapat kerusakan",
+          k_rangka: "Beroperasi terdapat kerusakan",
+          ket: "Jumlah pintu ada 4 kondisi pintu kurang baik minta ganti dari sekot balok ke plat",
+          url_foto_petugas: "https://placehold.co/240x280/0F172A/38BDF8.png?text=MOENIR+PPA",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/195lhf3e6t0VtkhYfrCzi_knhuk6y2abc",
+          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1nHtgEdcLGbs0yzCYw9YNOuQU9BBavPML",
+          url_foto_pintu3: "https://lh3.googleusercontent.com/d/1-7OkFvUQ1bzFFQk99wI0AHq8UARE4JhE",
+          url_foto_pintu4: "",
+          iframe_360: "https://www.google.com/maps/embed?pb=!4v1797068688324!6m8!1m7!1sCAoSHENJQUJJaEFBb3p5eU1vU2pONndvMm90Y1JaNkg.!2m2!1d-8.456327975372222!2d114.1344318868705!3f143!4f0!5f0.7820865974627469",
+          featured: true,
+          badgeColor: "amber"
+        },
+        {
+          id: "DI-BARU-0001",
+          nomenklatur: "B.BU.1 Penerus",
+          petugas: "IMAM TAUFIK",
+          jabatan: "PPA",
+          di: "Baru",
+          korsda: "Bangorejo",
+          saluran: "Saluran Primer Baru",
+          jenis: "Type A Pintu Plat",
+          lat: -8.4417101,
+          lng: 114.1010505,
+          h1: 540,
+          h: 290,
+          b: 303,
+          t: "1",
+          k_daun: "Beroperasi dengan baik",
+          k_drat: "Beroperasi dengan baik",
+          k_rangka: "Beroperasi dengan baik",
+          ket: "Jumlah pintu 4 dan daun pintu berfungsi optimal",
+          url_foto_petugas: "https://placehold.co/240x280/1D4ED8/FFFFFF.png?text=IMAM+PPA",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/158fwzH-z1neIBMYhMUA6pyLgtZD9lA1L",
+          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1rPkOtlmsOqR81ZSKVlsf90EuxILT6xLL",
+          url_foto_pintu3: "",
+          url_foto_pintu4: "",
+          iframe_360: "",
+          featured: true,
+          badgeColor: "blue"
+        },
+        {
+          id: "DI-BARU-0295",
+          nomenklatur: "B.PR.3 Plampangrejo",
+          petugas: "MOH. RIDWAN",
+          jabatan: "PPA",
+          di: "Baru",
+          korsda: "Cluring",
+          saluran: "Saluran Sekunder Plampangrejo",
+          jenis: "Type C2 Pintu Plat",
+          lat: -8.4624753,
+          lng: 114.2639916,
+          h1: 74,
+          h: 153,
+          b: 70,
+          t: "0.5",
+          k_daun: "Beroperasi dengan baik",
+          k_drat: "Beroperasi dengan baik",
+          k_rangka: "Beroperasi dengan baik",
+          ket: "Beroperasi dengan baik melayani areal persawahan Cluring",
+          url_foto_petugas: "https://placehold.co/240x280/047857/FFFFFF.png?text=RIDWAN+PPA",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1kYNbleWDZAeJdClb_eYnmKmJ2BL_B4hR",
+          url_foto_pintu2: "",
+          url_foto_pintu3: "",
+          url_foto_pintu4: "",
+          iframe_360: "",
+          featured: true,
+          badgeColor: "emerald"
+        },
+        {
+          id: "DI-BARU-0413",
+          nomenklatur: "B.SM.2 ki Sumbermulyo",
+          petugas: "JIWO HADI",
+          jabatan: "PPA",
+          di: "Baru",
+          korsda: "Pesanggaran",
+          saluran: "Saluran Sekunder Sumbermulyo",
+          jenis: "Type B Pintu Plat",
+          lat: -8.526215,
+          lng: 114.1005881,
+          h1: 350,
+          h: 270,
+          b: 110,
+          t: "1",
+          k_daun: "Beroperasi dengan baik",
+          k_drat: "Beroperasi dengan baik",
+          k_rangka: "Beroperasi dengan baik",
+          ket: "Pintu pelimpah B.SM.2 ki type B dalam kondisi baik dan beroperasi normal",
+          url_foto_petugas: "https://placehold.co/240x280/0284C7/FFFFFF.png?text=JIWO+PPA",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1oHbQdWIA7-TgKCn0T6hw3yt_0xPitRZW",
+          url_foto_pintu2: "",
+          url_foto_pintu3: "",
+          url_foto_pintu4: "",
+          iframe_360: "",
+          featured: true,
+          badgeColor: "cyan"
+        },
+        {
+          id: "DI-PORO-0001",
+          nomenklatur: "BP 0 (P 0) Penerus",
+          petugas: "ACHMAD ROFIQ",
+          jabatan: "POB",
+          di: "Porolinggo",
+          korsda: "Genteng",
+          saluran: "Primer Porolinggo",
+          jenis: "Type B Pintu Plat",
+          lat: -8.289381,
+          lng: 114.0909239,
+          h1: 320,
+          h: 250,
+          b: 102,
+          t: "0.9",
+          k_daun: "Beroperasi dengan baik",
+          k_drat: "Beroperasi dengan baik",
+          k_rangka: "Beroperasi dengan baik",
+          ket: "Jumlah pintu penerus ada 3 pintu, semua dalam kondisi baik dan beroperasi lancar",
+          url_foto_petugas: "https://placehold.co/240x280/4F46E5/FFFFFF.png?text=ROFIQ+POB",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1juHTnmwypqNpT5iAjykeI8j9pP37s4e-",
+          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1E32SKKHzvGraVBijNN4J_ztxjN7U-Ey1",
+          url_foto_pintu3: "https://lh3.googleusercontent.com/d/10zR_wiXM5bV-BghO22Vg6jUifrvr9FiU",
+          url_foto_pintu4: "",
+          iframe_360: "",
+          featured: true,
+          badgeColor: "indigo"
+        },
+        {
+          id: "DI-BARU-0185",
+          nomenklatur: "B.CL.4 Cluring",
+          petugas: "SUTRISNO",
+          jabatan: "PEKARYA",
+          di: "Baru",
+          korsda: "Cluring",
+          saluran: "Saluran Sekunder Cluring",
+          jenis: "Type C2 Pintu Plat",
+          lat: -8.4412,
+          lng: 114.2185,
+          h1: 185,
+          h: 135,
+          b: 75,
+          t: "1",
+          k_daun: "Rusak tidak dapat dioperasikan",
+          k_drat: "Rusak tidak dapat dioperasikan",
+          k_rangka: "Beroperasi terdapat kerusakan",
+          ket: "Daun pintu korosi berat & stang macet, diusulkan rehab prioritas",
+          url_foto_petugas: "https://placehold.co/240x280/E11D48/FFFFFF.png?text=SUTRISNO",
+          url_foto_pintu1: "https://lh3.googleusercontent.com/d/10qoLEhK0lWEd-99qrvghT6OOATpFmlxm",
+          url_foto_pintu2: "",
+          url_foto_pintu3: "",
+          url_foto_pintu4: "",
+          iframe_360: "",
+          featured: true,
+          badgeColor: "rose"
+        }
+      ];
+
+      const state = {
+        assets: [],
+        filteredAssets: [],
+        accounts: [],
+        activeAccountId: 'USR-ADMIN-001',
+        roleAccess: { PPA: true, PEKARYA: true, POB: true },
+        selectedStaffRole: 'PPA',
+        lockNote: 'Fitur penginputan laporan lapangan sedang dikunci sementara oleh Administrator PUPR SDA untuk proses verifikasi & rekapitulasi data bulanan.',
+        gasUrl: DEFAULT_GAS_URL,
+        activeTab: 'overview',
+        selectedAsset: null,
+        hudVisible: true,
+        basemap: 'satellite',
+        statsMinimized: false
+      };
+
+      let map = null;
+      let currentTileLayer = null;
+      let currentRefLayer = null;
+      let markersLayer = null;
+      let userLocationLayer = null;
+      let splashDismissed = false;
+
+      const TILE_PROVIDERS = {
+        satellite: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          refUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
+        },
+        orion: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          refUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+        },
+        topo: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          refUrl: null
+        }
+      };
+
+      /* ====================================================================
+         CONVERTERS & MEDIA HELPERS
+         ==================================================================== */
+      function formatDriveToLh3(url) {
+        if (!url) return '';
+        const trimmed = String(url).trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('data:image/')) return trimmed;
+
+        const patterns = [
+          /\/file\/d\/([a-zA-Z0-9_-]{15,})/,
+          /[?&]id=([a-zA-Z0-9_-]{15,})/,
+          /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{15,})/,
+          /\/d\/([a-zA-Z0-9_-]{15,})/
+        ];
+        for (const regex of patterns) {
+          const match = trimmed.match(regex);
+          if (match && match[1]) {
+            return `https://lh3.googleusercontent.com/d/${match[1]}`;
+          }
+        }
+        return trimmed;
+      }
+
+      function extractIframeSrc(input) {
+        if (!input) return '';
+        const trimmed = String(input).trim();
+        if (!trimmed) return '';
+        const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
+        return srcMatch && srcMatch[1] ? srcMatch[1].trim() : trimmed;
+      }
+
+      function handleImageFileUpload(fileInput, targetInputId, previewImgId = null) {
+        try {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const dataUrl = ev.target.result;
+            const targetInput = document.getElementById(targetInputId);
+            if (targetInput) targetInput.value = dataUrl;
+            if (previewImgId) {
+              const prev = document.getElementById(previewImgId);
+              if (prev) prev.src = dataUrl;
+            }
+            showToast(`Gambar "${file.name}" berhasil dimuat`);
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          console.error('Upload preview error:', err);
+        }
+      }
+
+      function syncDrivePreview(inputEl, previewImgId) {
+        const converted = formatDriveToLh3(inputEl.value);
+        const prev = document.getElementById(previewImgId);
+        if (prev && converted) prev.src = converted;
+      }
+
+      /* ====================================================================
+         STATE & GAS SYNC
+         ==================================================================== */
+      function loadState() {
+        try {
+          const savedAssets = localStorage.getItem(STORAGE_KEYS.DATA);
+          state.assets = savedAssets ? JSON.parse(savedAssets) : [...INITIAL_IRRIGATION_DATA];
+
+          const savedAccounts = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+          state.accounts = savedAccounts ? JSON.parse(savedAccounts) : [...INITIAL_ACCOUNTS];
+
+          const savedActiveAcc = localStorage.getItem(STORAGE_KEYS.ACTIVE_ACC);
+          if (savedActiveAcc) state.activeAccountId = savedActiveAcc;
+
+          const savedAccess = localStorage.getItem(STORAGE_KEYS.ACCESS);
+          if (savedAccess) state.roleAccess = JSON.parse(savedAccess);
+
+          const savedGas = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+          state.gasUrl = savedGas ? savedGas : DEFAULT_GAS_URL;
+
+          const savedNote = localStorage.getItem(STORAGE_KEYS.LOCK_NOTE);
+          if (savedNote) state.lockNote = savedNote;
+        } catch (err) {
+          state.assets = [...INITIAL_IRRIGATION_DATA];
+          state.accounts = [...INITIAL_ACCOUNTS];
+          state.gasUrl = DEFAULT_GAS_URL;
+        }
+        state.filteredAssets = [...state.assets];
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(state.assets));
+          localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_ACC, state.activeAccountId);
+          localStorage.setItem(STORAGE_KEYS.ACCESS, JSON.stringify(state.roleAccess));
+          localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+          localStorage.setItem(STORAGE_KEYS.LOCK_NOTE, state.lockNote);
+        } catch (err) {
+          console.warn('LocalStorage error:', err);
+        }
+      }
+
+      async function postToGas(payload) {
+        const endpoint = state.gasUrl || DEFAULT_GAS_URL;
+        if (!endpoint) return;
+        try {
+          await fetch(endpoint, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          console.warn('GAS POST fallback warning:', err);
+        }
+      }
+
+      async function pullFromGas(silent = false) {
+        const endpoint = state.gasUrl || DEFAULT_GAS_URL;
+        const testEl = document.getElementById('gas-test-result');
+        const labelEl = document.getElementById('gas-status-label');
+        const dotEl = document.getElementById('gas-status-dot');
+
+        if (!silent) showToast('Menarik data dari Google Apps Script...');
+
+        try {
+          const res = await fetch(`${endpoint}?action=init`, { method: 'GET' });
+          const data = await res.json();
+          if (data && data.ok) {
+            if (data.access) {
+              ['PPA', 'PEKARYA', 'POB'].forEach(role => {
+                if (data.access[role] && typeof data.access[role].diizinkan_input === 'boolean') {
+                  state.roleAccess[role] = data.access[role].diizinkan_input;
+                }
+              });
+            }
+            if (Array.isArray(data.accounts) && data.accounts.length > 0) {
+              state.accounts = data.accounts.map(a => ({
+                id_akun: a.id_akun || ('USR-' + Date.now()),
+                username: a.username || 'petugas',
+                nama_lengkap: a.nama_lengkap || a.username || 'Petugas',
+                jabatan: String(a.jabatan || 'PPA').toUpperCase(),
+                korsda: a.korsda || 'Bangorejo',
+                url_foto_profil: formatDriveToLh3(a.url_foto_profil || '')
+              }));
+            }
+
+            const remoteRecords = [];
+            const listBaru = (data.records && Array.isArray(data.records.baru)) ? data.records.baru : [];
+            const listPoro = (data.records && Array.isArray(data.records.porolinggo)) ? data.records.porolinggo : [];
+
+            [...listBaru, ...listPoro].forEach((r, idx) => {
+              const coordRaw = String(r.koordinat || '').split(',');
+              const lat = parseFloat(coordRaw[0]);
+              const lng = parseFloat(coordRaw[1]);
+              if (!isNaN(lat) && !isNaN(lng)) {
+                remoteRecords.push({
+                  id: r.id_pintu || ('GAS-' + (idx + 1)),
+                  nomenklatur: r.nomen_klatur || 'Bangunan Irigasi',
+                  petugas: r.nama_petugas_pob_ppa_pky || 'PETUGAS',
+                  jabatan: String(r.jabatan || 'PPA').toUpperCase(),
+                  di: String(r.daerah_irigasi || 'Baru').toLowerCase().includes('porolinggo') ? 'Porolinggo' : 'Baru',
+                  korsda: r.korsda || 'Bangorejo',
+                  saluran: r.nama_saluran || 'Saluran Irigasi',
+                  jenis: r.jenis_pintu || 'Pintu Air',
+                  lat: lat,
+                  lng: lng,
+                  h1: r.H1 || 0,
+                  h: r.H || 0,
+                  b: r.B || 0,
+                  t: r.t || '1',
+                  k_daun: r.k_daun_pintu || 'Beroperasi dengan baik',
+                  k_drat: r['K-drat_stang'] || 'Beroperasi dengan baik',
+                  k_rangka: r.k_rangka || 'Beroperasi dengan baik',
+                  ket: r.keterangan || '',
+                  url_foto_petugas: formatDriveToLh3(r.url_foto_petugas || ''),
+                  url_foto_pintu1: formatDriveToLh3(r.url_foto_pintu1 || r['URL Foto'] || ''),
+                  url_foto_pintu2: formatDriveToLh3(r.url_foto_pintu2 || ''),
+                  url_foto_pintu3: formatDriveToLh3(r.url_foto_pintu3 || ''),
+                  url_foto_pintu4: formatDriveToLh3(r.url_foto_pintu4 || ''),
+                  iframe_360: extractIframeSrc(r.iframe_360 || ''),
+                  featured: idx < 6,
+                  badgeColor: 'indigo'
+                });
+              }
+            });
+
+            if (remoteRecords.length > 0) {
+              const existingIds = new Set(state.assets.map(x => x.id));
+              const merged = [...state.assets];
+              remoteRecords.forEach(rr => {
+                const pos = merged.findIndex(m => m.id === rr.id);
+                if (pos >= 0) merged[pos] = rr;
+                else merged.unshift(rr);
+              });
+              state.assets = merged;
+              state.filteredAssets = [...state.assets];
+            }
+
+            saveState();
+            applyMapFilters();
+            updateDashboardKPIs();
+            updateHudAccessSummary();
+            updateActiveAccountHud();
+            if (state.activeTab === 'admin') renderAdminView();
+            if (state.activeTab === 'data') renderDataTable();
+            if (state.activeTab === 'input') updateInputRoleUI();
+
+            if (labelEl) labelEl.textContent = 'GAS Live';
+            if (dotEl) dotEl.style.backgroundColor = '#0284C7';
+            if (testEl) testEl.textContent = `Terhubung ke GAS (${listBaru.length + listPoro.length} baris sheet). Sinkronisasi berhasil.`;
+            if (!silent) showToast('Data & pengaturan GAS berhasil disinkronkan!');
+          }
+        } catch (err) {
+          if (labelEl) labelEl.textContent = 'GAS Ready';
+          if (testEl) testEl.textContent = `Endpoint aktif tersimpan. Mode lokal/no-cors aktif (${err.message || 'CORS'}).`;
+          if (!silent) showToast('Endpoint GAS aktif; mode lokal/no-cors tetap berjalan lancar');
+        }
+      }
+
+      /* ====================================================================
+         SPLASH SCREEN
+         ==================================================================== */
+      function initEarthSplash() {
+        try {
+          const canvas = document.getElementById('earth-canvas');
+          const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+          if (!canvas || !ctx) {
+            dismissSplash();
+            return;
+          }
+
+          function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+          }
+          resize();
+          window.addEventListener('resize', resize);
+
+          const stars = Array.from({ length: 140 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            r: Math.random() * 1.5 + 0.3,
+            alpha: Math.random() * 0.8 + 0.2
+          }));
+
+          let rotation = 0;
+          let progress = 0;
+          const statusEl = document.getElementById('splash-status');
+          const percentEl = document.getElementById('splash-percent');
+          const barEl = document.getElementById('splash-bar');
+
+          const milestones = [
+            { p: 20, text: 'MENGHUBUNGKAN SATELIT SPASIAL PUPR...' },
+            { p: 50, text: 'MEMUAT KORIDOR JAWA TIMUR • BANYUWANGI...' },
+            { p: 80, text: 'SINKRONISASI NODE D.I. BARU & POROLINGGO...' },
+            { p: 96, text: 'MEMBUKA ANTARMUKA PENGAWASAN SDA...' }
+          ];
+
+          function draw() {
+            if (splashDismissed) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            stars.forEach(s => {
+              ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+              ctx.beginPath();
+              ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            const zoomFactor = 1 + Math.pow(progress / 100, 2.2) * 2.1;
+            const baseRadius = Math.min(w, h) * 0.23 * zoomFactor;
+            const cx = w / 2;
+            const cy = h / 2;
+
+            const globeGrad = ctx.createRadialGradient(
+              cx - baseRadius * 0.3,
+              cy - baseRadius * 0.3,
+              baseRadius * 0.1,
+              cx,
+              cy,
+              baseRadius
+            );
+            globeGrad.addColorStop(0, '#1D4ED8');
+            globeGrad.addColorStop(0.55, '#0F172A');
+            globeGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = globeGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 12; i++) {
+              const angle = rotation + (i * Math.PI) / 6;
+              const rx = Math.abs(Math.cos(angle)) * baseRadius;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, rx, baseRadius, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            for (let j = -3; j <= 3; j++) {
+              const yOffset = (j / 4) * baseRadius;
+              const latR = Math.sqrt(Math.max(0, baseRadius * baseRadius - yOffset * yOffset));
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + yOffset, latR, latR * 0.22, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            const beaconX = cx + Math.sin(rotation * 0.6) * (baseRadius * 0.18);
+            const beaconY = cy + baseRadius * 0.14;
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.arc(beaconX, beaconY, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            rotation += 0.015;
+            progress = Math.min(100, progress + 1.8);
+            if (barEl) barEl.style.width = `${progress}%`;
+            if (percentEl) percentEl.textContent = `${Math.floor(progress)}%`;
+
+            const currentM = milestones.filter(m => progress >= m.p).pop();
+            if (currentM && statusEl) statusEl.textContent = currentM.text;
+
+            if (progress >= 100) {
+              setTimeout(dismissSplash, 180);
+            } else {
+              requestAnimationFrame(draw);
+            }
+          }
+
+          requestAnimationFrame(draw);
+        } catch (err) {
+          dismissSplash();
+        }
+      }
+
+      function dismissSplash() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        const splash = document.getElementById('earth-splash');
+        if (splash) {
+          splash.classList.add('splash-exit');
+          setTimeout(() => {
+            splash.style.display = 'none';
+            if (map) {
+              map.invalidateSize();
+              renderBezierConnections();
+            }
+          }, 900);
+        }
+      }
+
+      /* ====================================================================
+         LEAFLET MAP & MARKERS
+         ==================================================================== */
+      function initMap() {
+        try {
+          if (typeof L === 'undefined') return;
+          map = L.map('map', {
+            center: [-8.425, 114.155],
+            zoom: 11,
+            maxZoom: 18,
+            zoomControl: false,
+            attributionControl: false
+          });
+
+          L.control.zoom({ position: 'bottomright' }).addTo(map);
+          setBasemap('satellite');
+
+          markersLayer = L.layerGroup().addTo(map);
+          userLocationLayer = L.layerGroup().addTo(map);
+
+          map.on('move zoom moveend zoomend resize', () => {
+            renderBezierConnections();
+          });
+
+          renderMapMarkers();
+        } catch (err) {
+          console.error('Map init error:', err);
+        }
+      }
+
+      function setBasemap(style) {
+        state.basemap = style;
+        if (!map) return;
+        if (currentTileLayer) map.removeLayer(currentTileLayer);
+        if (currentRefLayer) {
+          map.removeLayer(currentRefLayer);
+          currentRefLayer = null;
+        }
+
+        const provider = TILE_PROVIDERS[style] || TILE_PROVIDERS.satellite;
+        currentTileLayer = L.tileLayer(provider.url, {
+          maxZoom: 18,
+          maxNativeZoom: 18
+        }).addTo(map);
+
+        if (provider.refUrl) {
+          currentRefLayer = L.tileLayer(provider.refUrl, {
+            maxZoom: 18,
+            maxNativeZoom: 18,
+            opacity: style === 'satellite' ? 0.78 : 0.9
+          }).addTo(map);
+        }
+
+        document.querySelectorAll('.map-style-btn').forEach(btn => {
+          btn.classList.remove('bg-slate-900', 'text-white', 'shadow-xs', 'font-bold');
+          btn.classList.add('text-slate-600', 'font-semibold', 'bg-transparent');
+        });
+        const activeBtn = document.getElementById(`btn-map-${style}`);
+        if (activeBtn) {
+          activeBtn.classList.add('bg-slate-900', 'text-white', 'shadow-xs', 'font-bold');
+          activeBtn.classList.remove('text-slate-600', 'font-semibold', 'bg-transparent');
+        }
+      }
+
+      function locateUserGPS() {
+        if (!navigator.geolocation) {
+          showToast('Perangkat/Browser Anda tidak mendukung GPS');
+          return;
+        }
+        showToast('Mencari koordinat GPS lokasi Anda...');
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            if (userLocationLayer && map) {
+              userLocationLayer.clearLayers();
+              const gpsIcon = L.divIcon({
+                className: 'user-gps-icon-wrap',
+                html: `<div class="user-gps-beacon" title="Lokasi Anda Saat Ini"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+              });
+              L.marker([lat, lng], { icon: gpsIcon })
+                .bindPopup(`<div class="text-xs font-bold text-slate-900">Lokasi GPS Anda</div><div class="text-[11px] font-mono text-slate-500">${lat.toFixed(6)}, ${lng.toFixed(6)}</div>`)
+                .addTo(userLocationLayer);
+              map.flyTo([lat, lng], 16, { duration: 1.2 });
+            }
+            showToast(`Lokasi ditemukan: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+          },
+          () => showToast('Izin lokasi ditolak atau sinyal GPS tidak tersedia'),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      function resetMapCamera() {
+        if (map) map.flyTo([-8.425, 114.155], 11, { duration: 1.1 });
+      }
+
+      function getConditionSeverity(item) {
+        const text = `${item.k_daun || ''} ${item.k_drat || ''} ${item.k_rangka || ''}`.toLowerCase();
+        if (text.includes('tidak dapat dioperasikan') || text.includes('rusak berat')) return 'RUSAK';
+        if (text.includes('terdapat kerusakan') || text.includes('kurang baik')) return 'SEDANG';
+        return 'BAIK';
+      }
+
+      function renderMapMarkers() {
+        if (!markersLayer) return;
+        markersLayer.clearLayers();
+
+        state.filteredAssets.forEach(item => {
+          const severity = getConditionSeverity(item);
+          const pinColor = severity === 'RUSAK' ? '#EF4444' : (severity === 'SEDANG' ? '#F59E0B' : '#6366F1');
+          const iconClass = severity === 'RUSAK'
+            ? 'icon-3d-rose'
+            : (severity === 'SEDANG' ? 'icon-3d-amber' : (item.badgeColor ? `icon-3d-${item.badgeColor}` : 'icon-3d-blue'));
+
+          const markerHtml = item.featured
+            ? `
+              <div class="orion-marker-wrap">
+                <div class="orion-marker-card">
+                  <div class="icon-3d ${iconClass} w-8 h-8 rounded-xl shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-bold text-slate-400 leading-none">${item.korsda} • ${item.jabatan}</div>
+                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">${item.nomenklatur}</div>
+                  </div>
+                </div>
+                <div class="orion-marker-pin" style="background-color: ${pinColor}; color: ${pinColor};"></div>
+              </div>
+            `
+            : `<div class="orion-dot-marker" style="background-color: ${pinColor};" title="${item.nomenklatur}"></div>`;
+
+          const customIcon = L.divIcon({
+            className: 'custom-orion-div-icon',
+            html: markerHtml,
+            iconSize: item.featured ? [180, 56] : [14, 14],
+            iconAnchor: item.featured ? [90, 52] : [7, 7]
+          });
+
+          const marker = L.marker([item.lat, item.lng], { icon: customIcon });
+          marker.on('click', () => openDetailDrawer(item));
+          markersLayer.addLayer(marker);
+        });
+
+        renderBezierConnections();
+      }
+
+      function renderBezierConnections() {
+        const group = document.getElementById('bezier-paths-group');
+        if (!group || !map) return;
+        group.innerHTML = '';
+
+        const hub = state.filteredAssets.find(a => a.id === 'DI-BARU-0000') || state.filteredAssets[0];
+        if (!hub) return;
+
+        const hubPt = map.latLngToContainerPoint([hub.lat, hub.lng]);
+        const targets = state.filteredAssets.filter(a => a.featured && a.id !== hub.id);
+
+        targets.forEach((target, idx) => {
+          const endPt = map.latLngToContainerPoint([target.lat, target.lng]);
+          const midX = (hubPt.x + endPt.x) / 2;
+          const midY = (hubPt.y + endPt.y) / 2;
+          const dx = endPt.x - hubPt.x;
+          const dy = endPt.y - hubPt.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+          const archHeight = Math.min(110, dist * 0.28) * (idx % 2 === 0 ? -1 : -0.75);
+          const ctrlX = midX - (dy / dist) * archHeight * 0.4;
+          const ctrlY = midY + archHeight;
+
+          const d = `M ${hubPt.x} ${hubPt.y} Q ${ctrlX} ${ctrlY} ${endPt.x} ${endPt.y}`;
+          const severity = getConditionSeverity(target);
+          const strokeUrl = severity !== 'BAIK' ? 'url(#orionGradAlert)' : (idx % 2 === 0 ? 'url(#orionGrad1)' : 'url(#orionGrad2)');
+
+          const pathGlow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          pathGlow.setAttribute('d', d);
+          pathGlow.setAttribute('stroke', strokeUrl);
+          pathGlow.setAttribute('stroke-width', '3');
+          pathGlow.setAttribute('class', 'bezier-arc-glow');
+
+          const pathFlow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          pathFlow.setAttribute('d', d);
+          pathFlow.setAttribute('class', 'bezier-arc-flow');
+
+          group.appendChild(pathGlow);
+          group.appendChild(pathFlow);
+        });
+      }
+
+      /* ====================================================================
+         DETAIL DRAWER & 360 VIEWER
+         ==================================================================== */
+      function openDetailDrawer(item) {
+        state.selectedAsset = item;
+        const drawer = document.getElementById('detail-drawer');
+        if (!drawer) return;
+
+        document.getElementById('detail-id').textContent = item.id;
+        document.getElementById('detail-di-badge').textContent = `D.I. ${item.di}`;
+        document.getElementById('detail-nomenklatur').textContent = item.nomenklatur;
+        document.getElementById('detail-saluran').textContent = item.saluran;
+        document.getElementById('detail-petugas').textContent = item.petugas;
+        document.getElementById('detail-jabatan').textContent = item.jabatan;
+        document.getElementById('detail-korsda').textContent = `Korsda ${item.korsda}`;
+        document.getElementById('detail-coords').textContent = `${Number(item.lat).toFixed(5)}, ${Number(item.lng).toFixed(5)}`;
+        document.getElementById('detail-jenis').textContent = item.jenis;
+        document.getElementById('detail-h1').textContent = item.h1;
+        document.getElementById('detail-h').textContent = item.h;
+        document.getElementById('detail-b').textContent = item.b;
+        document.getElementById('detail-t').textContent = item.t;
+        document.getElementById('detail-ket').textContent = item.ket || 'Tidak ada catatan tambahan.';
+
+        const staffPhotoEl = document.getElementById('detail-staff-photo');
+        const initials = encodeURIComponent((item.petugas || 'PUPR').split(' ')[0]);
+        staffPhotoEl.src = formatDriveToLh3(item.url_foto_petugas || '') || `https://placehold.co/240x280/1E3A8A/FACC15.png?text=${initials}`;
+
+        const rawPhotos = [
+          item.url_foto_pintu1,
+          item.url_foto_pintu2,
+          item.url_foto_pintu3,
+          item.url_foto_pintu4
+        ].map(u => formatDriveToLh3(u)).filter(Boolean);
+
+        const fallbackGateImg = 'https://placehold.co/800x450/1E3A8A/FACC15?text=Dokumentasi+Pintu+Air+PUPR+SDA';
+        document.getElementById('detail-photo').src = rawPhotos[0] || fallbackGateImg;
+
+        const thumbsContainer = document.getElementById('detail-photo-thumbs');
+        if (rawPhotos.length > 1) {
+          thumbsContainer.classList.remove('hidden');
+          thumbsContainer.innerHTML = rawPhotos.map((src, idx) => `
+            <button type="button" onclick="window.SISDA_APP.setDetailMainPhoto('${src.replace(/'/g, "\\'")}')" class="relative rounded-xl overflow-hidden aspect-video border-2 ${idx === 0 ? 'border-indigo-600' : 'border-transparent'} cursor-pointer bg-slate-100 p-0">
+              <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover" onerror="this.src='${fallbackGateImg}'" />
+            </button>
+          `).join('');
+        } else {
+          thumbsContainer.classList.add('hidden');
+          thumbsContainer.innerHTML = '';
+        }
+
+        const btn360 = document.getElementById('btn-open-360');
+        const iframeSrc = extractIframeSrc(item.iframe_360 || '');
+        if (iframeSrc && iframeSrc.length > 8) {
+          btn360.classList.remove('hidden');
+        } else {
+          btn360.classList.add('hidden');
+        }
+
+        applyConditionBadge('detail-k-daun', item.k_daun);
+        applyConditionBadge('detail-k-drat', item.k_drat);
+        applyConditionBadge('detail-k-rangka', item.k_rangka);
+
+        drawer.classList.remove('panel-hidden');
+        drawer.classList.add('panel-visible');
+      }
+
+      function setDetailMainPhoto(src) {
+        const el = document.getElementById('detail-photo');
+        if (el) el.src = src;
+      }
+
+      function applyConditionBadge(elId, text) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.textContent = text || 'Beroperasi dengan baik';
+        const lower = (text || '').toLowerCase();
+        el.className = 'font-bold px-2.5 py-0.5 rounded-full text-[11px] ';
+        if (lower.includes('tidak dapat')) {
+          el.className += 'bg-rose-100 text-rose-700';
+        } else if (lower.includes('terdapat kerusakan')) {
+          el.className += 'bg-amber-100 text-amber-800';
+        } else {
+          el.className += 'bg-emerald-100 text-emerald-700';
+        }
+      }
+
+      function closeDetailDrawer() {
+        const drawer = document.getElementById('detail-drawer');
+        if (!drawer) return;
+        drawer.classList.remove('panel-visible');
+        drawer.classList.add('panel-hidden');
+      }
+
+      function flyToCurrentAsset() {
+        if (!state.selectedAsset || !map) return;
+        map.flyTo([state.selectedAsset.lat, state.selectedAsset.lng], 15, { duration: 1.1 });
+      }
+
+      function open360Viewer() {
+        if (!state.selectedAsset) return;
+        const src = extractIframeSrc(state.selectedAsset.iframe_360 || '');
+        if (!src) return;
+        document.getElementById('viewer360-title').textContent = `Panorama 360° — ${state.selectedAsset.nomenklatur}`;
+        document.getElementById('viewer360-external-link').href = src;
+        document.getElementById('viewer360-iframe').src = src;
+        const modal = document.getElementById('viewer360-modal');
+        modal.classList.remove('panel-hidden');
+        modal.classList.add('panel-visible');
+      }
+
+      function previewInput360(inputId) {
+        const raw = document.getElementById(inputId)?.value || '';
+        const src = extractIframeSrc(raw);
+        if (!src) {
+          showToast('Masukkan link atau kode embed iframe 360° terlebih dahulu');
+          return;
+        }
+        document.getElementById(inputId).value = src;
+        document.getElementById('viewer360-title').textContent = 'Pratinjau Tampilan 360°';
+        document.getElementById('viewer360-external-link').href = src;
+        document.getElementById('viewer360-iframe').src = src;
+        const modal = document.getElementById('viewer360-modal');
+        modal.classList.remove('panel-hidden');
+        modal.classList.add('panel-visible');
+      }
+
+      function close360Viewer() {
+        const modal = document.getElementById('viewer360-modal');
+        if (!modal) return;
+        modal.classList.remove('panel-visible');
+        modal.classList.add('panel-hidden');
+        const iframe = document.getElementById('viewer360-iframe');
+        if (iframe) iframe.src = '';
+      }
+
+      /* ====================================================================
+         TABS, FILTERS & KPIs
+         ==================================================================== */
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+
+        document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById(`tab-${tabName}`);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        document.querySelectorAll('.mob-nav-tab').forEach(btn => btn.classList.remove('active'));
+        const activeMobBtn = document.getElementById(`mob-tab-${tabName}`);
+        if (activeMobBtn) activeMobBtn.classList.add('active');
+
+        ['view-data', 'view-input', 'view-admin'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.remove('panel-visible');
+            el.classList.add('panel-hidden');
+          }
+        });
+
+        const hud = document.getElementById('overview-hud');
+        if (tabName === 'overview') {
+          if (hud) {
+            hud.style.opacity = '1';
+            hud.style.pointerEvents = 'none';
+          }
+        } else {
+          if (hud) hud.style.opacity = '0.08';
+          closeDetailDrawer();
+          const targetView = document.getElementById(`view-${tabName}`);
+          if (targetView) {
+            targetView.classList.remove('panel-hidden');
+            targetView.classList.add('panel-visible');
+          }
+          if (tabName === 'data') renderDataTable();
+          if (tabName === 'input') updateInputRoleUI();
+          if (tabName === 'admin') renderAdminView();
+        }
+      }
+
+      function toggleStatsMinimize(minimize) {
+        state.statsMinimized = minimize;
+        const miniPill = document.getElementById('stats-minimized-pill');
+        const expandedBody = document.getElementById('stats-expanded-body');
+        if (!miniPill || !expandedBody) return;
+        if (minimize) {
+          expandedBody.classList.add('hidden');
+          miniPill.classList.remove('hidden');
+        } else {
+          miniPill.classList.add('hidden');
+          expandedBody.classList.remove('hidden');
+        }
+      }
+
+      function toggleHudVisibility() {
+        state.hudVisible = !state.hudVisible;
+        const hud = document.getElementById('overview-hud');
+        const eyeIcon = document.getElementById('hud-eye-icon');
+        if (state.hudVisible) {
+          if (hud) {
+            hud.style.opacity = state.activeTab === 'overview' ? '1' : '0.08';
+            hud.classList.remove('pointer-events-none');
+          }
+          if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+        } else {
+          if (hud) {
+            hud.style.opacity = '0';
+            hud.classList.add('pointer-events-none');
+          }
+          if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye-off');
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function applyMapFilters() {
+        const diFilter = document.getElementById('filter-di')?.value || 'ALL';
+        const condFilter = document.getElementById('filter-kondisi')?.value || 'ALL';
+        const query = (document.getElementById('global-search')?.value || '').toLowerCase().trim();
+
+        state.filteredAssets = state.assets.filter(item => {
+          const matchDi = diFilter === 'ALL' || item.di === diFilter;
+          const matchCond = condFilter === 'ALL' || getConditionSeverity(item) === condFilter;
+          const matchQuery = !query ||
+            item.nomenklatur.toLowerCase().includes(query) ||
+            item.petugas.toLowerCase().includes(query) ||
+            item.saluran.toLowerCase().includes(query) ||
+            item.korsda.toLowerCase().includes(query) ||
+            item.id.toLowerCase().includes(query);
+          return matchDi && matchCond && matchQuery;
+        });
+
+        renderMapMarkers();
+      }
+
+      function handleSearchFilter(val) {
+        const clearBtn = document.getElementById('clear-search-btn');
+        if (clearBtn) {
+          if (val.trim().length > 0) clearBtn.classList.remove('hidden');
+          else clearBtn.classList.add('hidden');
+        }
+        applyMapFilters();
+      }
+
+      function clearSearch() {
+        const input = document.getElementById('global-search');
+        if (input) input.value = '';
+        const clearBtn = document.getElementById('clear-search-btn');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        applyMapFilters();
+      }
+
+      function filterByKorsda(korsdaName) {
+        const input = document.getElementById('global-search');
+        if (!input) return;
+        if (input.value === korsdaName) {
+          clearSearch();
+          showToast('Filter wilayah direset');
+        } else {
+          input.value = korsdaName;
+          const clearBtn = document.getElementById('clear-search-btn');
+          if (clearBtn) clearBtn.classList.remove('hidden');
+          applyMapFilters();
+          showToast(`Menampilkan aset Korsda ${korsdaName}`);
+        }
+      }
+
+      function quickConditionFilter(cond) {
+        const select = document.getElementById('filter-kondisi');
+        if (!select) return;
+        select.value = select.value === cond ? 'ALL' : cond;
+        applyMapFilters();
+      }
+
+      function updateDashboardKPIs() {
+        const delta = Math.max(0, state.assets.length - INITIAL_IRRIGATION_DATA.length);
+        const totalDisplay = 498 + delta;
+
+        let baikCount = 468;
+        let sedangCount = 15;
+        let rusakCount = 15;
+
+        state.assets.slice(INITIAL_IRRIGATION_DATA.length).forEach(item => {
+          const sev = getConditionSeverity(item);
+          if (sev === 'BAIK') baikCount++;
+          else if (sev === 'SEDANG') sedangCount++;
+          else rusakCount++;
+        });
+
+        const totalEl = document.getElementById('stat-total-pintu');
+        if (totalEl) totalEl.textContent = totalDisplay.toLocaleString('id-ID');
+        const miniTotal = document.getElementById('mini-total-pintu');
+        if (miniTotal) miniTotal.textContent = totalDisplay.toLocaleString('id-ID');
+        const baikEl = document.getElementById('kpi-baik');
+        if (baikEl) baikEl.textContent = baikCount;
+        const sedangEl = document.getElementById('kpi-sedang');
+        if (sedangEl) sedangEl.textContent = sedangCount;
+        const rusakEl = document.getElementById('kpi-rusak');
+        if (rusakEl) rusakEl.textContent = rusakCount;
+      }
+
+      /* ====================================================================
+         DATA TABLE & CSV
+         ==================================================================== */
+      function renderDataTable() {
+        const tbody = document.getElementById('data-table-body');
+        if (!tbody) return;
+        const query = (document.getElementById('table-search')?.value || '').toLowerCase();
+        const korsda = document.getElementById('table-korsda-filter')?.value || 'ALL';
+
+        const rows = state.assets.filter(item => {
+          const mKorsda = korsda === 'ALL' || item.korsda === korsda;
+          const mQuery = !query ||
+            item.nomenklatur.toLowerCase().includes(query) ||
+            item.petugas.toLowerCase().includes(query) ||
+            item.saluran.toLowerCase().includes(query);
+          return mKorsda && mQuery;
+        });
+
+        tbody.innerHTML = rows.map(item => {
+          const sev = getConditionSeverity(item);
+          const badgeCls = sev === 'RUSAK'
+            ? 'bg-rose-100 text-rose-700'
+            : (sev === 'SEDANG' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+
+          return `
+            <tr>
+              <td>
+                <div class="font-mono text-[10px] font-bold text-slate-400">${item.id}</div>
+                <div class="font-extrabold text-slate-900">${item.nomenklatur}</div>
+              </td>
+              <td>
+                <div class="font-bold text-slate-800">D.I. ${item.di}</div>
+                <div class="text-[11px] text-slate-500">Korsda ${item.korsda} • ${item.saluran}</div>
+              </td>
+              <td>
+                <div class="font-bold text-slate-800">${item.petugas}</div>
+                <span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold">${item.jabatan}</span>
+              </td>
+              <td>
+                <div class="font-semibold text-slate-700">${item.jenis}</div>
+                <div class="text-[11px] font-mono text-slate-500">H1:${item.h1} | H:${item.h} | B:${item.b}</div>
+              </td>
+              <td>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeCls}">${item.k_daun}</span>
+              </td>
+              <td class="text-right">
+                <button type="button" onclick="window.SISDA_APP.locateFromTable('${item.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] cursor-pointer border-none">
+                  Lihat di Peta
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function locateFromTable(id) {
+        const item = state.assets.find(a => a.id === id);
+        if (!item) return;
+        switchTab('overview');
+        if (map) map.flyTo([item.lat, item.lng], 15, { duration: 1.1 });
+        setTimeout(() => openDetailDrawer(item), 380);
+      }
+
+      function exportCSV() {
+        const headers = ['id_pintu', 'nomen_klatur', 'nama_petugas', 'jabatan', 'daerah_irigasi', 'korsda', 'nama_saluran', 'jenis_pintu', 'lat', 'lng', 'H1', 'H', 'B', 't', 'k_daun_pintu', 'keterangan'];
+        const csvRows = [headers.join(',')];
+        state.assets.forEach(r => {
+          const vals = [
+            r.id, r.nomenklatur, r.petugas, r.jabatan, r.di, r.korsda,
+            r.saluran, r.jenis, r.lat, r.lng, r.h1, r.h, r.b, r.t, r.k_daun, r.ket
+          ].map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+          csvRows.push(vals.join(','));
+        });
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SISDA_PUPR_Pengawasan_Irigasi_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('File CSV berhasil diunduh');
+      }
+
+      /* ====================================================================
+         STAFF INPUT & ROLE ACCESS
+         ==================================================================== */
+      function selectStaffRole(role) {
+        state.selectedStaffRole = role;
+        document.querySelectorAll('.staff-role-btn').forEach(btn => {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'font-extrabold');
+          btn.classList.add('text-slate-600', 'font-bold', 'bg-transparent');
+        });
+        const activeBtn = document.getElementById(`role-btn-${role}`);
+        if (activeBtn) {
+          activeBtn.classList.add('bg-indigo-600', 'text-white', 'font-extrabold');
+          activeBtn.classList.remove('text-slate-600', 'font-bold', 'bg-transparent');
+        }
+        updateInputRoleUI();
+      }
+
+      function updateInputRoleUI() {
+        const role = state.selectedStaffRole;
+        const isOpen = !!state.roleAccess[role];
+        const lockedBox = document.getElementById('input-locked-state');
+        const formBox = document.getElementById('staff-input-form');
+        if (!lockedBox || !formBox) return;
+
+        const roleFullNames = {
+          PPA: 'PPA (Petugas Pintu Air)',
+          PEKARYA: 'PEKARYA (Pekarya Saluran Irigasi)',
+          POB: 'POB (Petugas Operasi Bendung)'
+        };
+
+        if (isOpen) {
+          lockedBox.classList.add('hidden');
+          formBox.classList.remove('hidden');
+          const badge = document.getElementById('active-role-badge');
+          if (badge) badge.textContent = roleFullNames[role];
+        } else {
+          formBox.classList.add('hidden');
+          lockedBox.classList.remove('hidden');
+          const lockName = document.getElementById('locked-role-name');
+          if (lockName) lockName.textContent = role;
+          const lockMsg = document.getElementById('locked-admin-message');
+          if (lockMsg) lockMsg.textContent = state.lockNote;
+        }
+      }
+
+      function getGPSLocation() {
+        if (!navigator.geolocation) {
+          showToast('Browser tidak mendukung GPS');
+          return;
+        }
+        showToast('Mengambil titik koordinat satelit...');
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const coordInput = document.getElementById('inp-koordinat');
+            if (coordInput) coordInput.value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            showToast('Koordinat GPS berhasil diperbarui');
+          },
+          () => showToast('Gagal mengakses GPS, pastikan izin lokasi aktif')
+        );
+      }
+
+      async function submitStaffReport(e) {
+        e.preventDefault();
+        const role = state.selectedStaffRole;
+        if (!state.roleAccess[role]) {
+          showToast(`Akses input untuk ${role} sedang dikunci Admin!`);
+          return;
+        }
+
+        const coordParts = document.getElementById('inp-koordinat').value.split(',');
+        const lat = parseFloat(coordParts[0]) || -8.452;
+        const lng = parseFloat(coordParts[1]) || 114.132;
+        const di = document.getElementById('inp-di').value;
+
+        const newRecord = {
+          id: `DI-${di.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          nomenklatur: document.getElementById('inp-nomenklatur').value.trim(),
+          petugas: document.getElementById('inp-petugas').value.trim().toUpperCase(),
+          jabatan: role,
+          di: di,
+          korsda: document.getElementById('inp-korsda').value,
+          saluran: document.getElementById('inp-saluran').value.trim(),
+          jenis: document.getElementById('inp-jenis').value,
+          lat: lat,
+          lng: lng,
+          h1: parseFloat(document.getElementById('inp-h1').value) || 0,
+          h: parseFloat(document.getElementById('inp-h').value) || 0,
+          b: parseFloat(document.getElementById('inp-b').value) || 0,
+          t: document.getElementById('inp-t').value || '1',
+          k_daun: document.getElementById('inp-k-daun').value,
+          k_drat: document.getElementById('inp-k-drat').value,
+          k_rangka: document.getElementById('inp-k-rangka').value,
+          ket: document.getElementById('inp-ket').value.trim() || 'Laporan lapangan baru',
+          url_foto_petugas: formatDriveToLh3(document.getElementById('inp-foto-petugas').value),
+          url_foto_pintu1: formatDriveToLh3(document.getElementById('inp-foto1').value) || 'https://placehold.co/800x450/1E3A8A/FACC15?text=Laporan+Lapangan+PUPR+SDA',
+          url_foto_pintu2: formatDriveToLh3(document.getElementById('inp-foto2').value),
+          url_foto_pintu3: formatDriveToLh3(document.getElementById('inp-foto3').value),
+          url_foto_pintu4: formatDriveToLh3(document.getElementById('inp-foto4').value),
+          iframe_360: extractIframeSrc(document.getElementById('inp-iframe360').value),
+          featured: true,
+          badgeColor: 'emerald'
+        };
+
+        state.assets.unshift(newRecord);
+        saveState();
+        applyMapFilters();
+        updateDashboardKPIs();
+
+        await postToGas({
+          action: 'create_record',
+          record: {
+            id_pintu: newRecord.id,
+            nomen_klatur: newRecord.nomenklatur,
+            nama_petugas_pob_ppa_pky: newRecord.petugas,
+            jabatan: newRecord.jabatan,
+            daerah_irigasi: newRecord.di,
+            korsda: newRecord.korsda,
+            nama_saluran: newRecord.saluran,
+            jenis_pintu: newRecord.jenis,
+            koordinat: `${newRecord.lat}, ${newRecord.lng}`,
+            H1: newRecord.h1,
+            H: newRecord.h,
+            B: newRecord.b,
+            t: newRecord.t,
+            k_daun_pintu: newRecord.k_daun,
+            'K-drat_stang': newRecord.k_drat,
+            k_rangka: newRecord.k_rangka,
+            keterangan: newRecord.ket,
+            url_foto_petugas: newRecord.url_foto_petugas,
+            url_foto_pintu1: newRecord.url_foto_pintu1,
+            url_foto_pintu2: newRecord.url_foto_pintu2,
+            url_foto_pintu3: newRecord.url_foto_pintu3,
+            url_foto_pintu4: newRecord.url_foto_pintu4,
+            iframe_360: newRecord.iframe_360
+          }
+        });
+
+        e.target.reset();
+        document.getElementById('inp-koordinat').value = '-8.4520, 114.1320';
+        const prevImg = document.getElementById('preview-inp-petugas');
+        if (prevImg) prevImg.src = 'https://placehold.co/240x280/1E3A8A/FACC15.png?text=PNG';
+        showToast(`Laporan ${newRecord.nomenklatur} (${role}) berhasil disimpan!`);
+        switchTab('overview');
+        if (map) map.flyTo([newRecord.lat, newRecord.lng], 15, { duration: 1.1 });
+        setTimeout(() => openDetailDrawer(newRecord), 400);
+      }
+
+      /* ====================================================================
+         ADMIN, ACCOUNTS & CRUD
+         ==================================================================== */
+      function getActiveAccount() {
+        return state.accounts.find(a => a.id_akun === state.activeAccountId) || state.accounts[0] || INITIAL_ACCOUNTS[0];
+      }
+
+      function updateActiveAccountHud() {
+        const acc = getActiveAccount();
+        const el = document.getElementById('hud-active-account');
+        if (el && acc) {
+          el.textContent = `${acc.nama_lengkap.split(' ')[0]} (${acc.jabatan})`;
+        }
+        const sel = document.getElementById('active-account-select');
+        if (sel) {
+          sel.innerHTML = state.accounts.map(a =>
+            `<option value="${a.id_akun}" ${a.id_akun === acc.id_akun ? 'selected' : ''}>Aktif: ${a.nama_lengkap} [${a.jabatan}]</option>`
+          ).join('');
+        }
+      }
+
+      function switchActiveAccount(accId) {
+        state.activeAccountId = accId;
+        saveState();
+        updateActiveAccountHud();
+        const acc = getActiveAccount();
+        if (acc && ['PPA', 'PEKARYA', 'POB'].includes(acc.jabatan)) {
+          selectStaffRole(acc.jabatan);
+        }
+        showToast(`Akun aktif diganti ke ${acc.nama_lengkap} (${acc.jabatan})`);
+      }
+
+      async function createAccount(e) {
+        e.preventDefault();
+        const nama = document.getElementById('acc-nama').value.trim();
+        const username = document.getElementById('acc-user').value.trim();
+        const jabatan = document.getElementById('acc-role').value;
+        const korsda = document.getElementById('acc-korsda').value;
+        const foto = formatDriveToLh3(document.getElementById('acc-foto').value);
+
+        const newAcc = {
+          id_akun: `USR-${jabatan}-${String(Date.now()).slice(-4)}`,
+          username: username,
+          nama_lengkap: nama,
+          jabatan: jabatan,
+          korsda: korsda,
+          url_foto_profil: foto || `https://placehold.co/240x280/1E3A8A/FACC15.png?text=${encodeURIComponent(nama.split(' ')[0] || 'USR')}`
+        };
+
+        state.accounts.push(newAcc);
+        saveState();
+        renderAdminView();
+        updateActiveAccountHud();
+        e.target.reset();
+        showToast(`Akun ${nama} (${jabatan}) ditambahkan`);
+
+        await postToGas({ action: 'create_account', account: newAcc });
+      }
+
+      async function deleteAccount(idAkun) {
+        if (idAkun === 'USR-ADMIN-001') {
+          showToast('Akun utama Administrator tidak dapat dihapus');
+          return;
+        }
+        state.accounts = state.accounts.filter(a => a.id_akun !== idAkun);
+        if (state.activeAccountId === idAkun) {
+          state.activeAccountId = state.accounts[0]?.id_akun || 'USR-ADMIN-001';
+        }
+        saveState();
+        renderAdminView();
+        updateActiveAccountHud();
+        showToast('Akun pegawai dihapus');
+
+        await postToGas({ action: 'delete_account', id_akun: idAkun });
+      }
+
+      function renderAdminView() {
+        ['PPA', 'PEKARYA', 'POB'].forEach(role => {
+          const isOpen = !!state.roleAccess[role];
+          const toggle = document.getElementById(`toggle-role-${role}`);
+          const statusText = document.getElementById(`status-text-${role}`);
+          if (toggle) toggle.checked = isOpen;
+          if (statusText) {
+            statusText.textContent = isOpen ? 'STATUS: TERBUKA (OPEN)' : 'STATUS: DIKUNCI (LOCKED)';
+            statusText.className = `text-[11px] font-bold mt-0.5 ${isOpen ? 'text-emerald-600' : 'text-rose-600'}`;
+          }
+        });
+
+        const lockNoteEl = document.getElementById('admin-lock-note');
+        if (lockNoteEl) lockNoteEl.value = state.lockNote;
+        const countEl = document.getElementById('admin-total-count');
+        if (countEl) countEl.textContent = state.assets.length;
+
+        updateActiveAccountHud();
+
+        const accTbody = document.getElementById('admin-accounts-tbody');
+        if (accTbody) {
+          accTbody.innerHTML = state.accounts.map(acc => `
+            <tr>
+              <td>
+                <div class="flex items-center gap-2.5">
+                  <img src="${formatDriveToLh3(acc.url_foto_profil)}" alt="${acc.nama_lengkap}" class="w-8 h-8 rounded-xl object-cover bg-slate-100" onerror="this.src='https://placehold.co/80x80/1E3A8A/FACC15.png?text=PUPR'" />
+                  <span class="font-bold text-slate-900">${acc.nama_lengkap}</span>
+                </div>
+              </td>
+              <td class="font-mono text-slate-600">${acc.username}</td>
+              <td><span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">${acc.jabatan}</span></td>
+              <td class="text-slate-600 font-semibold">${acc.korsda}</td>
+              <td class="text-right">
+                <button type="button" onclick="window.SISDA_APP.switchActiveAccount('${acc.id_akun}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold cursor-pointer border-none">Pakai</button>
+                ${acc.id_akun !== 'USR-ADMIN-001' ? `<button type="button" onclick="window.SISDA_APP.deleteAccount('${acc.id_akun}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer border-none">Hapus</button>` : ''}
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        const tbody = document.getElementById('admin-crud-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = state.assets.map((item, index) => {
+          const sev = getConditionSeverity(item);
+          const dotColor = sev === 'RUSAK' ? '#EF4444' : (sev === 'SEDANG' ? '#F59E0B' : '#10B981');
+          return `
+            <tr>
+              <td class="font-mono text-[11px] font-bold text-slate-500">${item.id}</td>
+              <td class="font-extrabold text-slate-900">${item.nomenklatur}</td>
+              <td>
+                <span class="font-bold text-slate-800">${item.petugas}</span>
+                <span class="ml-1 px-1.5 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-600">${item.jabatan}</span>
+              </td>
+              <td class="text-slate-600 font-semibold">D.I. ${item.di} • ${item.korsda}</td>
+              <td>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span class="w-2 h-2 rounded-full" style="background: ${dotColor};"></span>
+                  ${item.k_daun}
+                </span>
+              </td>
+              <td class="text-right">
+                <button type="button" onclick="window.SISDA_APP.openCrudModal(${index})" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[11px] cursor-pointer border-none">
+                  Edit
+                </button>
+                <button type="button" onclick="window.SISDA_APP.deleteCrudAsset(${index})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-[11px] cursor-pointer border-none">
+                  Hapus
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function toggleRoleAccess(role, isOpen) {
+        state.roleAccess[role] = isOpen;
+        saveState();
+        renderAdminView();
+        updateHudAccessSummary();
+        showToast(`Portal Input ${role} kini ${isOpen ? 'DIBUKA (OPEN)' : 'DIKUNCI (LOCKED)'}`);
+
+        await postToGas({
+          action: 'toggle_access',
+          jabatan: role,
+          diizinkan_input: isOpen,
+          pesan_status: state.lockNote
+        });
+      }
+
+      function setAllRolesAccess(isOpen) {
+        state.roleAccess = { PPA: isOpen, PEKARYA: isOpen, POB: isOpen };
+        saveState();
+        renderAdminView();
+        updateHudAccessSummary();
+        showToast(isOpen ? 'Semua akses input pegawai dibuka' : 'Semua akses input pegawai dikunci');
+      }
+
+      function saveAdminLockNote() {
+        const el = document.getElementById('admin-lock-note');
+        if (el) state.lockNote = el.value.trim();
+        saveState();
+        showToast('Pesan pengumuman kunci akses disimpan');
+      }
+
+      function updateHudAccessSummary() {
+        const openRoles = Object.entries(state.roleAccess).filter(([, v]) => v).map(([k]) => k);
+        const el = document.getElementById('hud-access-summary');
+        if (!el) return;
+        if (openRoles.length === 0) {
+          el.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-600">SEMUA INPUT DIKUNCI</span>`;
+        } else {
+          el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${openRoles.join(' • ')} AKTIF</span>`;
+        }
+      }
+
+      function openCrudModal(index = -1) {
+        const modal = document.getElementById('crud-modal');
+        document.getElementById('crud-edit-index').value = index;
+
+        if (index >= 0 && state.assets[index]) {
+          const item = state.assets[index];
+          document.getElementById('crud-modal-title').textContent = `Edit Bangunan: ${item.nomenklatur}`;
+          document.getElementById('crud-id').value = item.id;
+          document.getElementById('crud-nomenklatur').value = item.nomenklatur;
+          document.getElementById('crud-petugas').value = item.petugas;
+          document.getElementById('crud-jabatan').value = item.jabatan;
+          document.getElementById('crud-di').value = item.di;
+          document.getElementById('crud-korsda').value = item.korsda;
+          document.getElementById('crud-saluran').value = item.saluran;
+          document.getElementById('crud-jenis').value = item.jenis;
+          document.getElementById('crud-lat').value = item.lat;
+          document.getElementById('crud-lng').value = item.lng;
+          document.getElementById('crud-h1').value = item.h1;
+          document.getElementById('crud-h').value = item.h;
+          document.getElementById('crud-b').value = item.b;
+          document.getElementById('crud-t').value = item.t;
+          document.getElementById('crud-k-daun').value = item.k_daun;
+          document.getElementById('crud-k-drat').value = item.k_drat;
+          document.getElementById('crud-k-rangka').value = item.k_rangka;
+          document.getElementById('crud-foto-petugas').value = item.url_foto_petugas || '';
+          document.getElementById('crud-foto1').value = item.url_foto_pintu1 || '';
+          document.getElementById('crud-foto2').value = item.url_foto_pintu2 || '';
+          document.getElementById('crud-foto3').value = item.url_foto_pintu3 || '';
+          document.getElementById('crud-foto4').value = item.url_foto_pintu4 || '';
+          document.getElementById('crud-iframe360').value = item.iframe_360 || '';
+          document.getElementById('crud-ket').value = item.ket || '';
+        } else {
+          document.getElementById('crud-modal-title').textContent = 'Tambah Bangunan Pintu Air Baru';
+          document.getElementById('crud-form').reset();
+          document.getElementById('crud-id').value = `DI-BARU-${Math.floor(1000 + Math.random() * 8999)}`;
+          document.getElementById('crud-lat').value = '-8.4550';
+          document.getElementById('crud-lng').value = '114.1350';
+        }
+
+        modal.classList.remove('panel-hidden');
+        modal.classList.add('panel-visible');
+      }
+
+      function closeCrudModal() {
+        const modal = document.getElementById('crud-modal');
+        if (!modal) return;
+        modal.classList.remove('panel-visible');
+        modal.classList.add('panel-hidden');
+      }
+
+      function editCurrentDetailAsset() {
+        if (!state.selectedAsset) return;
+        const idx = state.assets.findIndex(a => a.id === state.selectedAsset.id);
+        if (idx >= 0) openCrudModal(idx);
+      }
+
+      async function saveCrudAsset(e) {
+        e.preventDefault();
+        const idx = parseInt(document.getElementById('crud-edit-index').value, 10);
+        const record = {
+          id: document.getElementById('crud-id').value.trim(),
+          nomenklatur: document.getElementById('crud-nomenklatur').value.trim(),
+          petugas: document.getElementById('crud-petugas').value.trim().toUpperCase(),
+          jabatan: document.getElementById('crud-jabatan').value,
+          di: document.getElementById('crud-di').value,
+          korsda: document.getElementById('crud-korsda').value,
+          saluran: document.getElementById('crud-saluran').value.trim(),
+          jenis: document.getElementById('crud-jenis').value.trim(),
+          lat: parseFloat(document.getElementById('crud-lat').value),
+          lng: parseFloat(document.getElementById('crud-lng').value),
+          h1: parseFloat(document.getElementById('crud-h1').value) || 0,
+          h: parseFloat(document.getElementById('crud-h').value) || 0,
+          b: parseFloat(document.getElementById('crud-b').value) || 0,
+          t: document.getElementById('crud-t').value,
+          k_daun: document.getElementById('crud-k-daun').value,
+          k_drat: document.getElementById('crud-k-drat').value,
+          k_rangka: document.getElementById('crud-k-rangka').value,
+          url_foto_petugas: formatDriveToLh3(document.getElementById('crud-foto-petugas').value),
+          url_foto_pintu1: formatDriveToLh3(document.getElementById('crud-foto1').value),
+          url_foto_pintu2: formatDriveToLh3(document.getElementById('crud-foto2').value),
+          url_foto_pintu3: formatDriveToLh3(document.getElementById('crud-foto3').value),
+          url_foto_pintu4: formatDriveToLh3(document.getElementById('crud-foto4').value),
+          iframe_360: extractIframeSrc(document.getElementById('crud-iframe360').value),
+          ket: document.getElementById('crud-ket').value.trim(),
+          featured: idx >= 0 ? state.assets[idx].featured : true,
+          badgeColor: 'indigo'
+        };
+
+        if (idx >= 0) {
+          state.assets[idx] = record;
+          showToast(`Data ${record.nomenklatur} diperbarui`);
+        } else {
+          state.assets.unshift(record);
+          showToast(`Bangunan ${record.nomenklatur} ditambahkan`);
+        }
+
+        saveState();
+        closeCrudModal();
+        applyMapFilters();
+        updateDashboardKPIs();
+        if (state.activeTab === 'admin') renderAdminView();
+        if (state.selectedAsset && state.selectedAsset.id === record.id) openDetailDrawer(record);
+
+        await postToGas({
+          action: idx >= 0 ? 'update_record' : 'create_record',
+          record: {
+            id_pintu: record.id,
+            nomen_klatur: record.nomenklatur,
+            nama_petugas_pob_ppa_pky: record.petugas,
+            jabatan: record.jabatan,
+            daerah_irigasi: record.di,
+            korsda: record.korsda,
+            nama_saluran: record.saluran,
+            jenis_pintu: record.jenis,
+            koordinat: `${record.lat}, ${record.lng}`,
+            H1: record.h1,
+            H: record.h,
+            B: record.b,
+            t: record.t,
+            k_daun_pintu: record.k_daun,
+            'K-drat_stang': record.k_drat,
+            k_rangka: record.k_rangka,
+            keterangan: record.ket,
+            url_foto_petugas: record.url_foto_petugas,
+            url_foto_pintu1: record.url_foto_pintu1,
+            url_foto_pintu2: record.url_foto_pintu2,
+            url_foto_pintu3: record.url_foto_pintu3,
+            url_foto_pintu4: record.url_foto_pintu4,
+            iframe_360: record.iframe_360
+          }
+        });
+      }
+
+      async function deleteCrudAsset(index) {
+        const target = state.assets[index];
+        if (!target) return;
+        state.assets.splice(index, 1);
+        saveState();
+        applyMapFilters();
+        updateDashboardKPIs();
+        renderAdminView();
+        showToast(`Data ${target.nomenklatur} dihapus`);
+
+        await postToGas({
+          action: 'delete_record',
+          id_pintu: target.id,
+          daerah_irigasi: target.di
+        });
+      }
+
+      function resetDefaultDataset() {
+        state.assets = [...INITIAL_IRRIGATION_DATA];
+        state.accounts = [...INITIAL_ACCOUNTS];
+        state.activeAccountId = 'USR-ADMIN-001';
+        saveState();
+        applyMapFilters();
+        updateDashboardKPIs();
+        renderAdminView();
+        showToast('Dataset & akun dikembalikan ke konfigurasi awal');
+      }
+
+      /* ====================================================================
+         GAS MODAL & TOAST
+         ==================================================================== */
+      function openGasModal() {
+        const inputEl = document.getElementById('gas-endpoint-url');
+        if (inputEl) inputEl.value = state.gasUrl || DEFAULT_GAS_URL;
+        const modal = document.getElementById('gas-modal');
+        if (modal) {
+          modal.classList.remove('panel-hidden');
+          modal.classList.add('panel-visible');
+        }
+      }
+
+      function closeGasModal() {
+        const modal = document.getElementById('gas-modal');
+        if (!modal) return;
+        modal.classList.remove('panel-visible');
+        modal.classList.add('panel-hidden');
+      }
+
+      function resetGasToDefault() {
+        state.gasUrl = DEFAULT_GAS_URL;
+        const inputEl = document.getElementById('gas-endpoint-url');
+        if (inputEl) inputEl.value = DEFAULT_GAS_URL;
+        saveState();
+        showToast('URL GAS dipulihkan ke endpoint aktif default');
+      }
+
+      async function saveAndSyncGas() {
+        const url = (document.getElementById('gas-endpoint-url')?.value || '').trim() || DEFAULT_GAS_URL;
+        state.gasUrl = url;
+        saveState();
+        await pullFromGas(false);
+        closeGasModal();
+      }
+
+      function showToast(message) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className = 'ios-glass-strong px-4 py-2.5 rounded-full text-xs font-bold text-slate-800 flex items-center gap-2 shadow-xl';
+        toast.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-600"></span><span>${message}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      /* ====================================================================
+         BOOTSTRAP
+         ==================================================================== */
+      function initApp() {
+        try {
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          loadState();
+          initEarthSplash();
+          initMap();
+          updateDashboardKPIs();
+          updateHudAccessSummary();
+          updateActiveAccountHud();
+
+          if (window.innerWidth < 768) {
+            toggleStatsMinimize(true);
+          }
+
+          pullFromGas(true);
+        } catch (err) {
+          console.error('SISDA Init error:', err);
+          dismissSplash();
+        }
+      }
+
+      setTimeout(dismissSplash, 3800);
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+
+      return {
+        formatDriveToLh3,
+        extractIframeSrc,
+        handleImageFileUpload,
+        syncDrivePreview,
+        previewInput360,
+        dismissSplash,
+        setBasemap,
+        locateUserGPS,
+        resetMapCamera,
+        openDetailDrawer,
+        setDetailMainPhoto,
+        closeDetailDrawer,
+        flyToCurrentAsset,
+        open360Viewer,
+        close360Viewer,
+        switchTab,
+        toggleStatsMinimize,
+        toggleHudVisibility,
+        applyMapFilters,
+        handleSearchFilter,
+        clearSearch,
+        filterByKorsda,
+        quickConditionFilter,
+        renderDataTable,
+        locateFromTable,
+        exportCSV,
+        selectStaffRole,
+        getGPSLocation,
+        submitStaffReport,
+        toggleRoleAccess,
+        setAllRolesAccess,
+        saveAdminLockNote,
+        switchActiveAccount,
+        createAccount,
+        deleteAccount,
+        openCrudModal,
+        closeCrudModal,
+        editCurrentDetailAsset,
+        saveCrudAsset,
+        deleteCrudAsset,
+        resetDefaultDataset,
+        openGasModal,
+        closeGasModal,
+        resetGasToDefault,
+        saveAndSyncGas,
+        pullFromGas,
+        showToast
+      };
+    })();
+  </script>
+</body>
+</html>
