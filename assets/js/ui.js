@@ -230,20 +230,26 @@ window.SISDA_UI = (function () {
     }
   }
 
-  function toggleHudVisibility() {
+    function toggleHudVisibility() {
     S.hudVisible = !S.hudVisible;
     const hud = document.getElementById('overview-hud');
     const eyeIcon = document.getElementById('hud-eye-icon');
+    
+    // Cek jika layar HP
+    const isMobile = window.innerWidth < 768;
+
     if (S.hudVisible) {
       if (hud) {
-        hud.style.opacity = S.activeTab === 'overview' ? '1' : '0.08';
+        hud.style.opacity = '1';
         hud.classList.remove('pointer-events-none');
+        if (isMobile) hud.style.display = 'block'; // Paksa tampil di HP
       }
       if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
     } else {
       if (hud) {
         hud.style.opacity = '0';
         hud.classList.add('pointer-events-none');
+        if (isMobile) hud.style.display = 'none'; // Sembunyikan total di HP
       }
       if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye-off');
     }
