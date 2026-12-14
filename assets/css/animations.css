@@ -1,0 +1,60 @@
+/* ============================================================================
+   SISDA PUPR — ANIMATIONS
+   Keyframes & transition classes
+   ============================================================================ */
+
+/* Pulse ring for markers */
+@keyframes pulseRing {
+  0%   { transform: scale(0.85); opacity: 0.9; }
+  70%  { transform: scale(2.1);  opacity: 0; }
+  100% { transform: scale(2.1);  opacity: 0; }
+}
+
+/* Stroke dash flow for bezier arcs */
+@keyframes dashFlow {
+  to { stroke-dashoffset: -36; }
+}
+
+/* Dot pulse (status indicator) */
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.55; transform: scale(0.85); }
+}
+
+/* Ping (slow pulse for GPS beacon) */
+@keyframes pingSlow {
+  0%   { transform: scale(1);   opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Optional: fadeInUp for panels */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Optional: shimmer skeleton */
+@keyframes shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* ── Animation utility classes ────────────────────── */
+.animate-pulse-dot { animation: pulseDot 2s infinite; }
+.animate-ping-dot  { animation: pingSlow 1.8s infinite; }
+.animate-fade-in-up { animation: fadeInUp 0.4s var(--smooth-easing) both; }
+
+/* ── Splash screen exit (already in components.css) ─ */
+/* .splash-exit { ... } */
+
+/* ── Toast transitions (JS drives inline style) ───── */
+/* Toast base di-set inline via JS; no extra CSS needed */
+
+/* ── Reduced motion accessibility ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
