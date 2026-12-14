@@ -51,6 +51,12 @@ window.SISDA_STATE = (function () {
       state.channelPaths = savedChannels ? JSON.parse(savedChannels) : [...seed.CHANNEL_PATHS];
       const savedLabels = localStorage.getItem(cfg.STORAGE_KEYS.LABELS);
       if (savedLabels !== null) state.globalLabelsVisible = savedLabels === 'true';
+      const customLabels = JSON.parse(localStorage.getItem('sisda_custom_labels') || '{}');
+      state.assets.forEach(a => {
+        if (customLabels[a.id] !== undefined) {
+          a.featured = customLabels[a.id];
+        }
+      });
     } catch (err) {
       console.warn('[state] Load error:', err);
       state.assets = [...seed.IRRIGATION_DATA];
