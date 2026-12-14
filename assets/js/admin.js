@@ -1,9 +1,6 @@
 /**
  * ============================================================================
  * SISDA PUPR — ADMIN MODULE
- * Panel admin, role access toggle, accounts table, CRUD table, data table,
- * CSV export, KPI update, active account HUD.
- * Bergantung pada: config.js, state.js, api.js, map.js, ui.js, forms.js
  * ============================================================================
  */
 
@@ -79,7 +76,6 @@ window.SISDA_ADMIN = (function () {
     updateHudAccessSummary();
     if (S.activeTab === 'input' && window.SISDA_FORMS) window.SISDA_FORMS.updateInputRoleUI();
     UI.showToast(isOpen ? 'Semua akses input pegawai dibuka' : 'Semua akses input pegawai dikunci');
-    // Sync semua role ke GAS
     ['PPA', 'PEKARYA', 'POB'].forEach(r => {
       API.post({
         action: 'toggle_access',
@@ -122,7 +118,7 @@ window.SISDA_ADMIN = (function () {
 
     updateActiveAccountHud();
 
-    // Accounts table
+    // Render Tabel Akun
     const accTbody = document.getElementById('admin-accounts-tbody');
     if (accTbody) {
       accTbody.innerHTML = S.accounts.map(acc => `
@@ -144,43 +140,43 @@ window.SISDA_ADMIN = (function () {
       `).join('');
     }
 
-    // CRUD table
+    // Render Tabel CRUD Pintu
     const tbody = document.getElementById('admin-crud-tbody');
-    if (!tbody) return;
-    tbody.innerHTML = S.assets.map((item, index) => {
-      const sev = ST.getConditionSeverity(item);
-      const dotColor = sev === 'RUSAK' ? '#EF4444' : (sev === 'SEDANG' ? '#F59E0B' : '#10B981');
-      return `
-        <tr>
-          <td class="font-mono text-[11px] font-bold text-slate-500">${item.id}</td>
-          <td class="font-extrabold text-slate-900">${item.nomenklatur}</td>
-          <td>
-            <span class="font-bold text-slate-800">${item.petugas}</span>
-            <span class="ml-1 px-1.5 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-600">${item.jabatan}</span>
-          </td>
-          <td class="text-slate-600 font-semibold">D.I. ${item.di} • ${item.korsda}</td>
-          <td>
-            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-              <span class="w-2 h-2 rounded-full" style="background: ${dotColor};"></span>
-              ${item.k_daun}
-            </span>
-          </td>
-          <td class="text-right">
-            <button type="button" onclick="window.SISDA_FORMS.openCrudModal(${index})" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[11px] cursor-pointer border-none">Edit</button>
-            <button type="button" onclick="window.SISDA_FORMS.deleteCrudAsset(${index})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-[11px] cursor-pointer border-none">Hapus</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-  }
+    if (tbody) {
+      tbody.innerHTML = S.assets.map((item, index) => {
+        const sev = ST.getConditionSeverity(item);
+        const dotColor = sev === 'RUSAK' ? '#EF4444' : (sev === 'SEDANG' ? '#F59E0B' : '#10B981');
+        return `
+          <tr>
+            <td class="font-mono text-[11px] font-bold text-slate-500">${item.id}</td>
+            <td class="font-extrabold text-slate-900">${item.nomenklatur}</td>
+            <td>
+              <span class="font-bold text-slate-800">${item.petugas}</span>
+              <span class="ml-1 px-1.5 py-0.5 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-600">${item.jabatan}</span>
+            </td>
+            <td class="text-slate-600 font-semibold">D.I. ${item.di} • ${item.korsda}</td>
+            <td>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <span class="w-2 h-2 rounded-full" style="background: ${dotColor};"></span>
+                ${item.k_daun}
+              </span>
+            </td>
+            <td class="text-right">
+              <button type="button" onclick="window.SISDA_FORMS.openCrudModal(${index})" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[11px] cursor-pointer border-none">Edit</button>
+              <button type="button" onclick="window.SISDA_FORMS.deleteCrudAsset(${index})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-[11px] cursor-pointer border-none">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-      // Tabel Pengaturan Label Default
-    const labelTbody = document.getElementById('admin-label-settings');
+    // Render Tabel Pengaturan Label Default
+    const labelTbody = document.getElementById('admin-label-settings-tbody');
     if (labelTbody) {
       labelTbody.innerHTML = S.assets.map((item, idx) => `
         <tr>
-          <td class="font-bold text-slate-900">${item.nomenklatur}</td>
-          <td class="text-slate-500">${item.jenis}</td>
+          <td class="font-extrabold text-slate-900">${item.nomenklatur}</td>
+          <td class="text-slate-500 text-xs">${item.jenis || 'Pintu Air'}</td>
           <td class="text-right">
             <label class="ios-switch">
               <input type="checkbox" ${item.featured ? 'checked' : ''} onchange="window.SISDA_ADMIN.toggleAssetFeatured(${idx}, this.checked)" />
@@ -190,10 +186,16 @@ window.SISDA_ADMIN = (function () {
         </tr>
       `).join('');
     }
+  }
 
-      function toggleAssetFeatured(index, isFeatured) {
+  // ═════════════════════════════════════════════════════════
+  // TOGGLE LABEL FEATURED
+  // ═════════════════════════════════════════════════════════
+
+  function toggleAssetFeatured(index, isFeatured) {
     if (!S.assets[index]) return;
     S.assets[index].featured = isFeatured;
+    
     // Sinkronkan dengan state.filteredAssets
     const filteredIdx = S.filteredAssets.findIndex(a => a.id === S.assets[index].id);
     if (filteredIdx >= 0) S.filteredAssets[filteredIdx].featured = isFeatured;
@@ -202,6 +204,14 @@ window.SISDA_ADMIN = (function () {
     MAP.renderMarkers();
     UI.showToast(`Label "${S.assets[index].nomenklatur}" ${isFeatured ? 'ditampilkan' : 'disembunyikan'}`);
   }
+
+  async function saveLabelSettingsToGas() {
+    UI.showToast('Menyinkronkan pengaturan label ke GAS...');
+    // Simpan lokal
+    save();
+    UI.showToast('Pengaturan label berhasil disimpan secara lokal.');
+  }
+
   // ═════════════════════════════════════════════════════════
   // KPI DASHBOARD
   // ═════════════════════════════════════════════════════════
@@ -347,7 +357,9 @@ window.SISDA_ADMIN = (function () {
     renderDataTable,
     locateFromTable,
     exportCSV,
-    resetDefaultDataset
+    resetDefaultDataset,
+    toggleAssetFeatured,
+    saveLabelSettingsToGas
   };
 })();
 
