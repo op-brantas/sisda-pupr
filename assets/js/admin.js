@@ -174,6 +174,34 @@ window.SISDA_ADMIN = (function () {
     }).join('');
   }
 
+      // Tabel Pengaturan Label Default
+    const labelTbody = document.getElementById('admin-label-settings');
+    if (labelTbody) {
+      labelTbody.innerHTML = S.assets.map((item, idx) => `
+        <tr>
+          <td class="font-bold text-slate-900">${item.nomenklatur}</td>
+          <td class="text-slate-500">${item.jenis}</td>
+          <td class="text-right">
+            <label class="ios-switch">
+              <input type="checkbox" ${item.featured ? 'checked' : ''} onchange="window.SISDA_ADMIN.toggleAssetFeatured(${idx}, this.checked)" />
+              <span class="ios-slider"></span>
+            </label>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+      function toggleAssetFeatured(index, isFeatured) {
+    if (!S.assets[index]) return;
+    S.assets[index].featured = isFeatured;
+    // Sinkronkan dengan state.filteredAssets
+    const filteredIdx = S.filteredAssets.findIndex(a => a.id === S.assets[index].id);
+    if (filteredIdx >= 0) S.filteredAssets[filteredIdx].featured = isFeatured;
+    
+    ST.save();
+    MAP.renderMarkers();
+    UI.showToast(`Label "${S.assets[index].nomenklatur}" ${isFeatured ? 'ditampilkan' : 'disembunyikan'}`);
+  }
   // ═════════════════════════════════════════════════════════
   // KPI DASHBOARD
   // ═════════════════════════════════════════════════════════
