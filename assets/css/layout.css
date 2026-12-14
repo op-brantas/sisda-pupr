@@ -254,3 +254,18 @@
 /* ── Utility visibility toggles ───────────────────── */
 .sm-only-hidden { display: none; }
 .xl-only-flex { display: none; }
+
+/* Mobile: Sembunyikan HUD Kiri agar Peta Terlihat */
+@media (max-width: 767px) {
+  #left-stats-panel {
+    display: none !important;
+  }
+  .tab-view-section {
+    top: 3.5rem; /* Kurangi jarak dari atas */
+    bottom: 5rem;
+  }
+  #detail-drawer {
+    top: 3.5rem;
+    bottom: 5rem;
+  }
+}
