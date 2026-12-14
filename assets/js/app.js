@@ -201,6 +201,8 @@ window.SISDA_APP = (function () {
     saveCrudAsset: FORMS.saveCrudAsset,
     deleteCrudAsset: FORMS.deleteCrudAsset,
     resetDefaultDataset: ADMIN.resetDefaultDataset,
+    toggleAssetFeatured: ADMIN.toggleAssetFeatured,       // ← TAMBAHKAN INI
+    saveLabelSettingsToGas: ADMIN.saveLabelSettingsToGas, // ← TAMBAHKAN INI
 
     // ─── GAS Modal
     openGasModal: FORMS.openGasModal,
