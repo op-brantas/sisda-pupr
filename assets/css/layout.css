@@ -1,0 +1,256 @@
+/* ============================================================================
+   SISDA PUPR — LAYOUT
+   Header, mobile dock, HUD positioning, tab views, responsive breakpoints
+   ============================================================================ */
+
+/* ── Top Floating Header ──────────────────────────── */
+.top-header {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 1000;
+}
+.header-inner {
+  max-width: 1920px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ── Search Pill ──────────────────────────────────── */
+.search-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  max-width: 210px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+}
+.search-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--slate-700);
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Desktop Navigation ───────────────────────────── */
+.desktop-nav {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border-radius: 9999px;
+}
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--slate-600);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.nav-tab:hover {
+  color: var(--slate-900);
+  background: rgba(255, 255, 255, 0.65);
+}
+.nav-tab.active {
+  background: var(--indigo-600);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+}
+
+/* ── Mobile Bottom Dock ───────────────────────────── */
+.mobile-dock {
+  position: fixed;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 1050;
+}
+.mobile-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border-radius: 1.5rem;
+}
+.mob-nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem 0.25rem;
+  border-radius: 1rem;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--slate-600);
+  background: transparent;
+  border: none;
+  transition: all 0.2s ease;
+}
+.mob-nav-tab.active {
+  background: var(--indigo-600);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+}
+
+/* ── Left Stats Panel ─────────────────────────────── */
+#left-stats-panel {
+  position: fixed;
+  top: 4rem;
+  left: 0.75rem;
+  width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  z-index: 820;
+  transition: all 0.4s var(--smooth-easing);
+}
+#stats-expanded-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-height: calc(100vh - 155px);
+  overflow-y: auto;
+  padding-right: 2px;
+  padding-bottom: 4px;
+}
+
+/* ── Bottom Floating Bar ──────────────────────────── */
+.bottom-floating-bar {
+  position: fixed;
+  bottom: 76px;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.625rem;
+  z-index: 810;
+}
+
+/* ── Detail Drawer ────────────────────────────────── */
+#detail-drawer {
+  position: fixed;
+  top: 4rem;
+  right: 0.75rem;
+  bottom: 76px;
+  width: calc(100vw - 24px);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Tab View Section (Fullscreen) ────────────────── */
+.tab-view-section {
+  position: fixed;
+  top: 4rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 76px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Responsive Breakpoints ───────────────────────── */
+
+/* Small: ≥ 640px */
+@media (min-width: 640px) {
+  .top-header {
+    top: 1rem;
+    left: 1.5rem;
+    right: 1.5rem;
+  }
+  .search-pill {
+    max-width: 20rem;
+    padding: 0.5rem 1rem;
+  }
+  .search-input {
+    font-size: 0.75rem;
+  }
+  #left-stats-panel {
+    top: 5rem;
+    left: 1.5rem;
+    width: 350px;
+  }
+  #stats-expanded-body {
+    max-height: calc(100vh - 108px);
+  }
+  #detail-drawer {
+    top: 5rem;
+    right: 1.5rem;
+    bottom: 5rem;
+    width: 420px;
+  }
+  .tab-view-section {
+    top: 5rem;
+    left: 1.5rem;
+    right: 1.5rem;
+    bottom: 1rem;
+  }
+  .bottom-floating-bar {
+    left: 392px;
+    right: 1.5rem;
+  }
+  .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:p-5 { padding: 1.25rem; }
+  .sm\:p-6 { padding: 1.5rem; }
+  .sm\:p-8 { padding: 2rem; }
+  .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .sm\:text-xl { font-size: 1.25rem; }
+  .sm\:text-2xl { font-size: 1.5rem; }
+  .sm\:text-4xl { font-size: 2.25rem; }
+  .sm\:text-5xl { font-size: 3rem; }
+  .sm\:col-span-2 { grid-column: span 2 / span 2; }
+  .sm-only-hidden { display: inline; }
+}
+
+/* Medium: ≥ 768px */
+@media (min-width: 768px) {
+  .desktop-nav { display: flex; }
+  .mobile-dock { display: none; }
+  .bottom-floating-bar { bottom: 1rem; }
+  .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md\:col-span-2 { grid-column: span 2 / span 2; }
+  .md\:text-6xl { font-size: 3.75rem; line-height: 1.05; }
+}
+
+/* Large: ≥ 1024px */
+@media (min-width: 1024px) {
+  #left-stats-panel { width: 375px; }
+  .search-pill { max-width: 28rem; }
+  .bottom-floating-bar { left: 416px; }
+  .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* XL: ≥ 1280px */
+@media (min-width: 1280px) {
+  .xl-only-flex { display: flex; }
+}
+
+/* ── Utility visibility toggles ───────────────────── */
+.sm-only-hidden { display: none; }
+.xl-only-flex { display: none; }
