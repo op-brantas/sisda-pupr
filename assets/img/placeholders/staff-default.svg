@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs>
+    <linearGradient id="bgStaff" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="280" fill="url(#bgStaff)"/>
+  <circle cx="120" cy="105" r="42" fill="#FACC15"/>
+  <path d="M40 280 Q120 180 200 280" fill="#FACC15" opacity="0.85"/>
+  <text x="120" y="258" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" letter-spacing="1">PUPR SDA</text>
+</svg>
