@@ -192,7 +192,7 @@ window.SISDA_ADMIN = (function () {
   // TOGGLE LABEL FEATURED
   // ═════════════════════════════════════════════════════════
 
-  function toggleAssetFeatured(index, isFeatured) {
+    function toggleAssetFeatured(index, isFeatured) {
     if (!S.assets[index]) return;
     S.assets[index].featured = isFeatured;
     
@@ -200,16 +200,14 @@ window.SISDA_ADMIN = (function () {
     const filteredIdx = S.filteredAssets.findIndex(a => a.id === S.assets[index].id);
     if (filteredIdx >= 0) S.filteredAssets[filteredIdx].featured = isFeatured;
     
+    // Simpan ke LocalStorage
+    const customLabels = JSON.parse(localStorage.getItem('sisda_custom_labels') || '{}');
+    customLabels[S.assets[index].id] = isFeatured;
+    localStorage.setItem('sisda_custom_labels', JSON.stringify(customLabels));
+    
     ST.save();
     MAP.renderMarkers();
     UI.showToast(`Label "${S.assets[index].nomenklatur}" ${isFeatured ? 'ditampilkan' : 'disembunyikan'}`);
-  }
-
-  async function saveLabelSettingsToGas() {
-    UI.showToast('Menyinkronkan pengaturan label ke GAS...');
-    // Simpan lokal
-    save();
-    UI.showToast('Pengaturan label berhasil disimpan secara lokal.');
   }
 
   // ═════════════════════════════════════════════════════════
