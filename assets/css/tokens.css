@@ -1,0 +1,48 @@
+/* ============================================================================
+   SISDA PUPR — DESIGN TOKENS
+   Semua variabel CSS global (warna, easing, shadow, ukuran)
+   ============================================================================ */
+
+:root {
+  /* ── Glassmorphism ───────────────────────────── */
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-bg-strong: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.88);
+  --glass-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.14), 0 4px 16px -2px rgba(15, 23, 42, 0.06);
+  --glass-shadow-strong: 0 24px 60px -12px rgba(15, 23, 42, 0.2), 0 0 1px 1px rgba(255, 255, 255, 0.65) inset;
+
+  /* ── Easing ──────────────────────────────────── */
+  --spring-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --smooth-easing: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Slate Palette ───────────────────────────── */
+  --slate-950: #020617;
+  --slate-900: #0F172A;
+  --slate-800: #1E293B;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748B;
+  --slate-400: #94A3B8;
+  --slate-300: #CBD5E1;
+  --slate-200: #E2E8F0;
+  --slate-100: #F1F5F9;
+  --slate-50: #F8FAFC;
+
+  /* ── Brand Colors ────────────────────────────── */
+  --indigo-600: #4F46E5;
+  --indigo-700: #4338CA;
+  --indigo-50: #EEF2FF;
+  --blue-900: #1E3A8A;
+  --blue-600: #2563EB;
+  --emerald-600: #059669;
+  --emerald-100: #D1FAE5;
+  --amber-400: #FACC15;
+  --amber-100: #FEF3C7;
+  --rose-600: #E11D48;
+  --rose-100: #FFE4E6;
+
+  /* ── Channel Path Colors ─────────────────────── */
+  --channel-primer: #2563EB;
+  --channel-sekunder: #059669;
+  --channel-tersier: #D97706;
+}
