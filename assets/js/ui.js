@@ -43,7 +43,7 @@ window.SISDA_UI = (function () {
 
   let splashDismissed = false;
 
-  function initSplash() {
+    function initSplash() {
     try {
       const canvas = document.getElementById('earth-canvas');
       const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
@@ -56,24 +56,19 @@ window.SISDA_UI = (function () {
       resize();
       window.addEventListener('resize', resize);
 
-      const stars = Array.from({ length: 140 }, () => ({
-        x: Math.random(), y: Math.random(),
-        r: Math.random() * 1.5 + 0.3,
-        alpha: Math.random() * 0.8 + 0.2
-      }));
-
-      let rotation = 0;
       let progress = 0;
       const statusEl = document.getElementById('splash-status');
       const percentEl = document.getElementById('splash-percent');
       const barEl = document.getElementById('splash-bar');
 
       const milestones = [
-        { p: 20, text: 'MENGHUBUNGKAN SATELIT SPASIAL PUPR...' },
-        { p: 50, text: 'MEMUAT KORIDOR JAWA TIMUR • BANYUWANGI...' },
-        { p: 80, text: 'SINKRONISASI NODE D.I. BARU & POROLINGGO...' },
-        { p: 96, text: 'MEMBUKA ANTARMUKA PENGAWASAN SDA...' }
+        { p: 25, text: 'Menghubungkan satelit...' },
+        { p: 60, text: 'Menyinkronkan data irigasi...' },
+        { p: 90, text: 'Membangun antarmuka...' },
+        { p: 100, text: 'Selesai' }
       ];
+
+      let angle = 0;
 
       function draw() {
         if (splashDismissed) return;
@@ -81,71 +76,57 @@ window.SISDA_UI = (function () {
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
-        stars.forEach(s => {
-          ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
-          ctx.beginPath();
-          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
+        // Titik-titik bintang di background
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        for(let i=0; i<50; i++) {
+            let x = (Math.sin(i * 123) * 0.5 + 0.5) * w;
+            let y = (Math.cos(i * 321) * 0.5 + 0.5) * h;
+            ctx.fillRect(x, y, 1, 1);
+        }
 
-        const zoomFactor = 1 + Math.pow(progress / 100, 2.2) * 2.1;
-        const baseRadius = Math.min(w, h) * 0.23 * zoomFactor;
+        // Gambar Radar Ping
         const cx = w / 2;
-        const cy = h / 2;
-
-        const globeGrad = ctx.createRadialGradient(
-          cx - baseRadius * 0.3, cy - baseRadius * 0.3, baseRadius * 0.1,
-          cx, cy, baseRadius
-        );
-        globeGrad.addColorStop(0, '#1D4ED8');
-        globeGrad.addColorStop(0.55, '#0F172A');
-        globeGrad.addColorStop(1, '#020617');
-        ctx.fillStyle = globeGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
-        ctx.clip();
-
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i < 12; i++) {
-          const angle = rotation + (i * Math.PI) / 6;
-          const rx = Math.abs(Math.cos(angle)) * baseRadius;
+        const cy = h / 2 - 20;
+        const maxRadius = Math.min(w, h) * 0.4;
+        
+        // Lingkaran Radar
+        for (let i = 1; i <= 3; i++) {
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, baseRadius, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        for (let j = -3; j <= 3; j++) {
-          const yOffset = (j / 4) * baseRadius;
-          const latR = Math.sqrt(Math.max(0, baseRadius * baseRadius - yOffset * yOffset));
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + yOffset, latR, latR * 0.22, 0, 0, Math.PI * 2);
+          ctx.arc(cx, cy, maxRadius * (i/3), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.1 + (i*0.05)})`;
+          ctx.lineWidth = 1;
           ctx.stroke();
         }
 
-        const beaconX = cx + Math.sin(rotation * 0.6) * (baseRadius * 0.18);
-        const beaconY = cy + baseRadius * 0.14;
-        ctx.fillStyle = '#FACC15';
+        // Garis Scanning (Sapuan Radar)
+        angle += 0.02;
         ctx.beginPath();
-        ctx.arc(beaconX, beaconY, 4, 0, Math.PI * 2);
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, maxRadius, angle, angle + 0.5);
+        ctx.lineTo(cx, cy);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
         ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(angle) * maxRadius, cy + Math.sin(angle) * maxRadius);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-        ctx.restore();
-
-        rotation += 0.015;
-        progress = Math.min(100, progress + 1.8);
+        // Update Progress
+        progress = Math.min(100, progress + 0.5);
         if (barEl) barEl.style.width = `${progress}%`;
         if (percentEl) percentEl.textContent = `${Math.floor(progress)}%`;
 
         const currentM = milestones.filter(m => progress >= m.p).pop();
         if (currentM && statusEl) statusEl.textContent = currentM.text;
 
-        if (progress >= 100) setTimeout(dismissSplash, 180);
-        else requestAnimationFrame(draw);
+        if (progress >= 100) {
+          setTimeout(dismissSplash, 400);
+        } else {
+          requestAnimationFrame(draw);
+        }
       }
 
       requestAnimationFrame(draw);
