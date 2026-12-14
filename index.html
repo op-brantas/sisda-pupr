@@ -785,141 +785,170 @@
     </section>
 
     <!-- ═════════════════════════════════════════════════════════════
-         8. TAB VIEW: PANEL ADMIN
-         ═════════════════════════════════════════════════════════════ -->
-    <section id="view-admin" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
-      <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="icon-3d icon-3d-indigo w-10 h-10 rounded-2xl shrink-0">
-            <i data-lucide="shield-check" class="w-5 h-5"></i>
-          </div>
+     8. TAB VIEW: PANEL ADMIN
+     ═════════════════════════════════════════════════════════════ -->
+<section id="view-admin" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
+  <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="icon-3d icon-3d-indigo w-10 h-10 rounded-2xl shrink-0">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Panel Kontrol Admin PUPR SDA</h2>
+        <p class="text-xs text-slate-500">Buka/tutup fitur input PPA, PEKARYA, POB • Kelola Akun &amp; CRUD Data Pintu (<span id="admin-total-count">0</span>)</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="active-account-select" onchange="window.SISDA_APP.switchActiveAccount(this.value)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800"></select>
+      <button type="button" onclick="window.SISDA_APP.openCrudModal(-1)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm flex items-center gap-1.5">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah Pintu</span>
+      </button>
+      <button type="button" onclick="window.SISDA_APP.openGasModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">API GAS</button>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+    <!-- 1. Kontrol Akses Input -->
+    <div class="p-4 sm:p-5 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Kontrol Buka / Tutup Fitur Input Pegawai</h3>
+          <p class="text-[11px] text-slate-500">Saklar ini mengontrol akses form pengisian laporan lapangan secara real-time</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(true)" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-extrabold cursor-pointer border-none">Buka Semua</button>
+          <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(false)" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold cursor-pointer border-none">Kunci Semua</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Panel Kontrol Admin PUPR SDA</h2>
-            <p class="text-xs text-slate-500">Buka/tutup fitur input PPA, PEKARYA, POB • Kelola Akun &amp; CRUD Data Pintu (<span id="admin-total-count">0</span>)</p>
+            <div class="text-xs font-extrabold text-slate-900">PPA (Petugas Pintu Air)</div>
+            <div id="status-text-PPA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
           </div>
+          <label class="ios-switch">
+            <input id="toggle-role-PPA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PPA', this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="active-account-select" onchange="window.SISDA_APP.switchActiveAccount(this.value)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800"></select>
-          <button type="button" onclick="window.SISDA_APP.openCrudModal(-1)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm flex items-center gap-1.5">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah Pintu</span>
-          </button>
-          <button type="button" onclick="window.SISDA_APP.openGasModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">API GAS</button>
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">PEKARYA Saluran</div>
+            <div id="status-text-PEKARYA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
+          </div>
+          <label class="ios-switch">
+            <input id="toggle-role-PEKARYA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PEKARYA', this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
         </div>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-        <div class="p-4 sm:p-5 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Kontrol Buka / Tutup Fitur Input Pegawai</h3>
-              <p class="text-[11px] text-slate-500">Saklar ini mengontrol akses form pengisian laporan lapangan secara real-time</p>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(true)" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-extrabold cursor-pointer border-none">Buka Semua</button>
-              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(false)" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold cursor-pointer border-none">Kunci Semua</button>
-            </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">POB (Operasi Bendung)</div>
+            <div id="status-text-POB" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-extrabold text-slate-900">PPA (Petugas Pintu Air)</div>
-                <div id="status-text-PPA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
-              </div>
-              <label class="ios-switch">
-                <input id="toggle-role-PPA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PPA', this.checked)" />
-                <span class="ios-slider"></span>
-              </label>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-extrabold text-slate-900">PEKARYA Saluran</div>
-                <div id="status-text-PEKARYA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
-              </div>
-              <label class="ios-switch">
-                <input id="toggle-role-PEKARYA" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('PEKARYA', this.checked)" />
-                <span class="ios-slider"></span>
-              </label>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-extrabold text-slate-900">POB (Operasi Bendung)</div>
-                <div id="status-text-POB" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
-              </div>
-              <label class="ios-switch">
-                <input id="toggle-role-POB" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('POB', this.checked)" />
-                <span class="ios-slider"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="admin-lock-note" type="text" placeholder="Pesan pemberitahuan saat fitur input dikunci..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-            <button type="button" onclick="window.SISDA_APP.saveAdminLockNote()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer border-none shrink-0">Simpan Pesan</button>
-          </div>
-        </div>
-
-        <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-4">
-          <h3 class="text-sm font-extrabold text-slate-900">Manajemen Akun Pegawai &amp; Administrator</h3>
-          <form onsubmit="window.SISDA_APP.createAccount(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <input id="acc-nama" type="text" required placeholder="Nama Lengkap..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
-            <input id="acc-user" type="text" required placeholder="Username..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
-            <select id="acc-role" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
-              <option value="PPA">PPA</option>
-              <option value="PEKARYA">PEKARYA</option>
-              <option value="POB">POB</option>
-              <option value="ADMIN">ADMIN</option>
-            </select>
-            <select id="acc-korsda" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
-              <option value="Bangorejo">Korsda Bangorejo</option>
-              <option value="Cluring">Korsda Cluring</option>
-              <option value="Pesanggaran">Korsda Pesanggaran</option>
-              <option value="Genteng">Korsda Genteng</option>
-            </select>
-            <div class="flex gap-1.5">
-              <input id="acc-foto" type="text" placeholder="Link Drive Foto Profil..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
-              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shrink-0">Tambah</button>
-            </div>
-          </form>
-          <div class="overflow-x-auto">
-            <table class="sisda-table">
-              <thead>
-                <tr>
-                  <th>Pegawai</th>
-                  <th>Username</th>
-                  <th>Jabatan</th>
-                  <th>Wilayah</th>
-                  <th class="text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="admin-accounts-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">CRUD Data Bangunan &amp; Pintu Air</h3>
-            <button type="button" onclick="window.SISDA_APP.resetDefaultDataset()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer border-none">Reset Data Awal</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="sisda-table">
-              <thead>
-                <tr>
-                  <th>ID Pintu</th>
-                  <th>Nomenklatur</th>
-                  <th>Petugas</th>
-                  <th>Wilayah</th>
-                  <th>Kondisi</th>
-                  <th class="text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="admin-crud-tbody"></tbody>
-            </table>
-          </div>
+          <label class="ios-switch">
+            <input id="toggle-role-POB" type="checkbox" checked onchange="window.SISDA_APP.toggleRoleAccess('POB', this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
         </div>
       </div>
-    </section>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="admin-lock-note" type="text" placeholder="Pesan pemberitahuan saat fitur input dikunci..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+        <button type="button" onclick="window.SISDA_APP.saveAdminLockNote()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer border-none shrink-0">Simpan Pesan</button>
+      </div>
+    </div>
+
+    <!-- 2. Manajemen Akun Pegawai -->
+    <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-4">
+      <h3 class="text-sm font-extrabold text-slate-900">Manajemen Akun Pegawai &amp; Administrator</h3>
+      <form onsubmit="window.SISDA_APP.createAccount(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+        <input id="acc-nama" type="text" required placeholder="Nama Lengkap..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
+        <input id="acc-user" type="text" required placeholder="Username..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+        <select id="acc-role" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+          <option value="PPA">PPA</option>
+          <option value="PEKARYA">PEKARYA</option>
+          <option value="POB">POB</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+        <select id="acc-korsda" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+          <option value="Bangorejo">Korsda Bangorejo</option>
+          <option value="Cluring">Korsda Cluring</option>
+          <option value="Pesanggaran">Korsda Pesanggaran</option>
+          <option value="Genteng">Korsda Genteng</option>
+        </select>
+        <div class="flex gap-1.5">
+          <input id="acc-foto" type="text" placeholder="Link Drive Foto Profil..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shrink-0">Tambah</button>
+        </div>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="sisda-table">
+          <thead>
+            <tr>
+              <th>Pegawai</th>
+              <th>Username</th>
+              <th>Jabatan</th>
+              <th>Wilayah</th>
+              <th class="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-accounts-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. CRUD Data Bangunan -->
+    <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">CRUD Data Bangunan &amp; Pintu Air</h3>
+        <button type="button" onclick="window.SISDA_APP.resetDefaultDataset()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer border-none">Reset Data Awal</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="sisda-table">
+          <thead>
+            <tr>
+              <th>ID Pintu</th>
+              <th>Nomenklatur</th>
+              <th>Petugas</th>
+              <th>Wilayah</th>
+              <th>Kondisi</th>
+              <th class="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-crud-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. FITUR BARU: Pengaturan Label Default Peta -->
+    <div class="p-4 sm:p-5 rounded-3xl bg-indigo-50 border border-indigo-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-indigo-950">Pengaturan Label Default Peta</h3>
+          <p class="text-[11px] text-indigo-700">Pilih titik pintu yang label namanya selalu tampil di peta agar tampilan tidak terlalu penuh.</p>
+        </div>
+        <button type="button" onclick="window.SISDA_ADMIN.saveLabelSettingsToGas()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm">
+          Simpan ke GAS
+        </button>
+      </div>
+      <div class="overflow-x-auto max-h-72 rounded-xl border border-indigo-200 bg-white">
+        <table class="sisda-table">
+          <thead class="bg-indigo-50">
+            <tr>
+              <th>Nomenklatur Bangunan</th>
+              <th>Jenis</th>
+              <th class="text-right">Tampilkan Label</th>
+            </tr>
+          </thead>
+          <tbody id="admin-label-settings-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
 
     <!-- ═════════════════════════════════════════════════════════════
          9. MODAL: CRUD PINTU AIR
