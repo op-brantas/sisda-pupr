@@ -375,3 +375,11 @@ input:checked + .ios-slider::before {
   width: calc(100vw - 24px);
   max-width: 720px;
 }
+/* ── Path Saluran Berjalan (Dashed Flow) ────────────────────── */
+.channel-path-animated {
+  stroke-dasharray: 8 12;
+  animation: dashFlow 2s linear infinite;
+}
+@keyframes dashFlow {
+  to { stroke-dashoffset: -40; }
+}
