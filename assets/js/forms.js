@@ -88,25 +88,31 @@ window.SISDA_FORMS = (function () {
   // FILE UPLOAD & PREVIEW
   // ═════════════════════════════════════════════════════════
 
-  function handleImageFileUpload(fileInput, targetInputId, previewImgId) {
+    function handleImageFileUpload(fileInput, targetInputId, previewImgId) {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
+    
+    // Cek ukuran file (maksimal 2MB agar tidak crash browser)
+    if (file.size > 2 * 1024 * 1024) {
+      UI.showToast('Ukuran file terlalu besar. Maksimal 2MB.');
+      fileInput.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = function (ev) {
       const dataUrl = String(ev.target.result || '');
       const targetInp = document.getElementById(targetInputId);
-      if (targetInp) targetInp.value = dataUrl;
+      
+      // Simpan string base64 ke input text agar bisa dibaca saat submit
+      if (targetInp) targetInp.value = dataUrl; 
+      
       const prevImg = document.getElementById(previewImgId);
       if (prevImg && dataUrl) prevImg.src = dataUrl;
-      UI.showToast(`Gambar "${file.name}" siap disimpan`);
+      
+      UI.showToast(`Foto "${file.name}" siap diunggah`);
     };
     reader.readAsDataURL(file);
-  }
-
-  function syncDrivePreview(inputEl, previewImgId) {
-    const converted = API.formatDriveToLh3(inputEl.value);
-    const prev = document.getElementById(previewImgId);
-    if (prev && converted) prev.src = converted;
   }
 
   // ═════════════════════════════════════════════════════════
