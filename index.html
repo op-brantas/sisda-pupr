@@ -291,6 +291,34 @@
     .orion-dot-marker:hover {
       transform: scale(1.45);
     }
+
+    /* Vertex Marker for Interactive Channel Path Drawing */
+    .channel-vertex-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #FACC15;
+      border: 2.5px solid #0F172A;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 4px 10px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.2s var(--spring-easing);
+    }
+    .channel-vertex-dot:hover {
+      transform: scale(1.35);
+      background: #F43F5E;
+    }
+
+    /* Floating Channel Path Drawing Bar */
+    .path-draw-hud {
+      position: fixed;
+      top: 4.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 980;
+      width: calc(100vw - 24px);
+      max-width: 720px;
+    }
+
     .user-gps-beacon {
       position: relative;
       width: 18px;
@@ -1336,6 +1364,22 @@
           <button type="button" onclick="window.SISDA_APP.resetMapCamera()" title="Reset Fokus Wilayah Irigasi" class="p-1.5 rounded-xl text-slate-600 cursor-pointer border-none bg-transparent shrink-0">
             <i data-lucide="crosshair" class="w-4 h-4"></i>
           </button>
+          <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+          <button type="button" onclick="window.SISDA_APP.startDrawingChannelPath()" id="btn-draw-channel-path" title="Gambar Path Line Saluran di Peta" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 cursor-pointer border border-indigo-200 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="route" class="w-3.5 h-3.5"></i>
+            <span>Path Saluran</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.openChannelManagerModal()" title="Kelola, Import KML/GeoJSON & Layer Saluran" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white/90 text-slate-700 cursor-pointer border border-slate-200 flex items-center gap-1 shrink-0">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span id="channel-layer-badge" class="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800">0</span>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.toggleChannelPathsVisibility()" id="btn-toggle-channel-layer" title="Tampilkan / Sembunyikan Layer Path Saluran" class="p-1.5 rounded-xl text-emerald-700 bg-emerald-50 cursor-pointer border border-emerald-200 shrink-0">
+            <i id="channel-layer-icon" data-lucide="git-commit-horizontal" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="window.SISDA_APP.toggleGlobalMarkerLabels()" id="btn-toggle-global-labels" title="Tampilkan / Sembunyikan Semua Label Titik Bangunan" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 cursor-pointer border border-indigo-200 flex items-center gap-1 shrink-0">
+            <i id="global-label-icon" data-lucide="tag" class="w-3.5 h-3.5"></i>
+            <span class="sm-only-hidden">Label</span>
+          </button>
         </div>
 
         <div class="ios-glass rounded-3xl px-5 py-3 xl-only-flex items-center gap-6">
@@ -1355,6 +1399,92 @@
           <div>
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kesiapan Operasi</div>
             <div class="text-lg font-extrabold text-emerald-600 mt-0.5">94.0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         4B. FLOATING INTERACTIVE PATH DRAWING BAR (GOOGLE EARTH STYLE)
+         ==================================================================== -->
+    <div id="channel-draw-hud" class="spring-panel panel-hidden path-draw-hud pointer-events-auto">
+      <div class="ios-glass-strong rounded-3xl p-3.5 sm:p-4 shadow-2xl border border-indigo-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="icon-3d icon-3d-amber w-9 h-9 rounded-xl shrink-0">
+              <i data-lucide="route" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900">Mode Gambar Path Line Saluran</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-500">Klik titik-titik trase saluran pada peta • Klik titik kuning untuk menghapus vertex</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 bg-indigo-50 px-3 py-1.5 rounded-2xl border border-indigo-100">
+            <div>
+              <div class="text-[9px] font-bold uppercase text-indigo-500">Titik</div>
+              <div id="draw-point-count" class="text-xs font-extrabold text-indigo-900 font-mono">0</div>
+            </div>
+            <div class="h-6 w-px bg-indigo-200"></div>
+            <div>
+              <div class="text-[9px] font-bold uppercase text-indigo-500">Panjang Trase</div>
+              <div id="draw-length-display" class="text-xs font-extrabold text-indigo-900 font-mono">0.0 m</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input type="text" id="draw-channel-name" placeholder="Nama Saluran (cth: Saluran Primer Baru)..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+          <select id="draw-channel-tier" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+            <option value="Primer">Saluran Primer</option>
+            <option value="Sekunder">Saluran Sekunder</option>
+            <option value="Tersier">Saluran Tersier</option>
+          </select>
+          <select id="draw-channel-di" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+            <option value="Baru">D.I. Baru</option>
+            <option value="Porolinggo">D.I. Porolinggo</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="space-y-1.5">
+            <select id="draw-channel-staff" onchange="window.SISDA_APP.toggleNewStaffInline('draw', this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+              <option value="">-- Pilih Petugas Pengawas Saluran --</option>
+            </select>
+            <div id="draw-new-staff-box" class="hidden grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-indigo-50 border border-indigo-200">
+              <input type="text" id="draw-new-staff-name" placeholder="Nama pegawai baru..." class="col-span-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold" />
+              <select id="draw-new-staff-role" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold">
+                <option value="PPA">PPA</option>
+                <option value="PEKARYA">PEKARYA</option>
+                <option value="POB">POB</option>
+              </select>
+            </div>
+          </div>
+          <select id="draw-channel-korsda" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+            <option value="Bangorejo">Korsda Bangorejo</option>
+            <option value="Cluring">Korsda Cluring</option>
+            <option value="Pesanggaran">Korsda Pesanggaran</option>
+            <option value="Genteng">Korsda Genteng</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="window.SISDA_APP.undoChannelVertex()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer border-none flex items-center gap-1">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+              <span>Undo Titik</span>
+            </button>
+            <button type="button" onclick="window.SISDA_APP.clearDrawingVertices()" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">
+              Reset Titik
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.SISDA_APP.cancelDrawingChannelPath()" class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer">
+              Batal
+            </button>
+            <button type="button" onclick="window.SISDA_APP.saveDrawnChannelPath()" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-md cursor-pointer border-none flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Simpan Path Saluran</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1481,6 +1611,18 @@
           <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider mb-1">Catatan Pengawasan Lapangan</div>
           <p id="detail-ket" class="text-xs text-slate-700 leading-relaxed">Jumlah pintu ada 4 kondisi pintu kurang baik minta ganti dari sekot balok ke plat</p>
         </div>
+
+        <!-- Toggle Tampilan Kartu Label Titik di Peta -->
+        <div class="p-3.5 rounded-2xl bg-white/90 border border-slate-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900">Tampilkan Label Nama di Peta</div>
+            <div id="detail-label-status" class="text-[11px] text-slate-500 truncate">Menampilkan kartu nama titik bangunan ini</div>
+          </div>
+          <label class="ios-switch">
+            <input id="detail-toggle-label" type="checkbox" checked onchange="window.SISDA_APP.toggleAssetLabel(this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="p-3.5 border-t border-slate-200/70 bg-white/70 flex items-center gap-2">
@@ -1495,7 +1637,7 @@
     </aside>
 
     <!-- ====================================================================
-         6. VIEW: DATA PINTU TABLE (TAB: DATA PINTU)
+         6. TAB VIEW: DATA PINTU AIR (TABLE & CSV EXPORT)
          ==================================================================== -->
     <section id="view-data" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
       <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
@@ -1504,42 +1646,34 @@
             <i data-lucide="database" class="w-5 h-5"></i>
           </div>
           <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Basis Data Bangunan Pintu Air</h2>
-            <p class="text-[11px] sm:text-xs text-slate-500">Rekapitulasi PSK D.I. Baru &amp; D.I. Porolinggo</p>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Inventaris Bangunan &amp; Pintu Irigasi</h2>
+            <p class="text-xs text-slate-500">Data Terintegrasi D.I. Baru &amp; D.I. Porolinggo — Ditjen SDA PUPR</p>
           </div>
         </div>
-
         <div class="flex flex-wrap items-center gap-2">
-          <input
-            id="table-search"
-            type="text"
-            placeholder="Filter nomenklatur / petugas..."
-            oninput="window.SISDA_APP.renderDataTable()"
-            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium"
-          />
-          <select id="table-korsda-filter" onchange="window.SISDA_APP.renderDataTable()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+          <input id="table-search" type="text" placeholder="Cari nomenklatur / petugas..." oninput="window.SISDA_APP.renderDataTable()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+          <select id="table-korsda-filter" onchange="window.SISDA_APP.renderDataTable()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
             <option value="ALL">Semua Korsda</option>
-            <option value="Bangorejo">Bangorejo</option>
-            <option value="Cluring">Cluring</option>
-            <option value="Pesanggaran">Pesanggaran</option>
-            <option value="Genteng">Genteng</option>
+            <option value="Bangorejo">Korsda Bangorejo</option>
+            <option value="Cluring">Korsda Cluring</option>
+            <option value="Pesanggaran">Korsda Pesanggaran</option>
+            <option value="Genteng">Korsda Genteng</option>
           </select>
-          <button type="button" onclick="window.SISDA_APP.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none shadow-xs">
+          <button type="button" onclick="window.SISDA_APP.exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm flex items-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Ekspor CSV</span>
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
-
-      <div class="flex-1 overflow-auto p-2 sm:p-4">
+      <div class="flex-1 overflow-auto">
         <table class="sisda-table">
           <thead>
             <tr>
-              <th>Bangunan</th>
+              <th>ID &amp; Nomenklatur</th>
               <th>Wilayah &amp; Saluran</th>
-              <th>Petugas</th>
-              <th>Dimensi &amp; Jenis</th>
-              <th>Kondisi</th>
+              <th>Petugas Pengawas</th>
+              <th>Jenis &amp; Dimensi (cm)</th>
+              <th>Kondisi Daun Pintu</th>
               <th class="text-right">Aksi</th>
             </tr>
           </thead>
@@ -1549,114 +1683,59 @@
     </section>
 
     <!-- ====================================================================
-         7. VIEW: INPUT LAPANGAN PEGAWAI (TAB: INPUT LAPANGAN)
+         7. TAB VIEW: INPUT LAPANGAN PEGAWAI (PPA, PEKARYA, POB)
          ==================================================================== -->
     <section id="view-input" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
       <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="icon-3d icon-3d-emerald w-10 h-10 rounded-2xl shrink-0">
-            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+            <i data-lucide="clipboard-edit" class="w-5 h-5"></i>
           </div>
           <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Formulir Laporan Pengawasan Lapangan</h2>
-            <p class="text-[11px] sm:text-xs text-slate-500">Input Data Pintu Air, Foto Profil Pop-Out, Galeri Pintu (lh3) &amp; Iframe 360°</p>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Portal Input Laporan Lapangan</h2>
+            <p class="text-xs text-slate-500">Pilih jabatan petugas untuk verifikasi status akses dari Admin</p>
           </div>
         </div>
-
-        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200/80">
-          <span class="text-[11px] font-bold text-slate-500 pl-2">Jabatan:</span>
-          <button type="button" onclick="window.SISDA_APP.selectStaffRole('PPA')" id="role-btn-PPA" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white cursor-pointer border-none">PPA</button>
-          <button type="button" onclick="window.SISDA_APP.selectStaffRole('PEKARYA')" id="role-btn-PEKARYA" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer border-none bg-transparent">PEKARYA</button>
-          <button type="button" onclick="window.SISDA_APP.selectStaffRole('POB')" id="role-btn-POB" class="staff-role-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 cursor-pointer border-none bg-transparent">POB</button>
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <button type="button" id="role-btn-PPA" onclick="window.SISDA_APP.selectStaffRole('PPA')" class="staff-role-btn px-3.5 py-1.5 rounded-xl text-xs bg-indigo-600 text-white font-extrabold cursor-pointer border-none">PPA</button>
+          <button type="button" id="role-btn-PEKARYA" onclick="window.SISDA_APP.selectStaffRole('PEKARYA')" class="staff-role-btn px-3.5 py-1.5 rounded-xl text-xs text-slate-600 font-bold bg-transparent cursor-pointer border-none">PEKARYA</button>
+          <button type="button" id="role-btn-POB" onclick="window.SISDA_APP.selectStaffRole('POB')" class="staff-role-btn px-3.5 py-1.5 rounded-xl text-xs text-slate-600 font-bold bg-transparent cursor-pointer border-none">POB</button>
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 sm:p-8">
-        <!-- Locked State Banner -->
-        <div id="input-locked-state" class="hidden max-w-xl mx-auto my-8 p-6 sm:p-8 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-4 shadow-lg">
-          <div class="icon-3d icon-3d-rose w-16 h-16 rounded-3xl mx-auto">
-            <i data-lucide="lock" class="w-8 h-8"></i>
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div id="input-locked-state" class="hidden max-w-xl mx-auto my-8 p-6 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-3">
+          <div class="icon-3d icon-3d-rose w-11 h-11 rounded-2xl mx-auto">
+            <i data-lucide="lock" class="w-5 h-5"></i>
           </div>
-          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Akses Input <span id="locked-role-name" class="text-rose-600">PPA</span> Sedang Ditutup</h3>
-          <p id="locked-admin-message" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Fitur penginputan laporan lapangan untuk jabatan ini sedang dikunci sementara oleh Administrator PUPR SDA.
-          </p>
-          <div class="pt-2 flex justify-center gap-3">
-            <button type="button" onclick="window.SISDA_APP.switchTab('admin')" class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">
-              Buka Pengaturan Admin
-            </button>
-            <button type="button" onclick="window.SISDA_APP.switchTab('overview')" class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-              Kembali ke Peta
-            </button>
-          </div>
+          <h3 class="text-lg font-extrabold text-rose-700">Akses Input <span id="locked-role-name">PPA</span> Sedang Dikunci</h3>
+          <p id="locked-admin-message" class="text-xs text-slate-700 leading-relaxed"></p>
+          <button type="button" onclick="window.SISDA_APP.switchTab('admin')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">Buka Pengaturan di Panel Admin</button>
         </div>
 
-        <!-- Active Input Form -->
-        <form id="staff-input-form" onsubmit="window.SISDA_APP.submitStaffReport(event)" class="max-w-4xl mx-auto space-y-6">
-          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping-dot"></span>
-              <span class="text-xs font-bold text-emerald-900">
-                Portal Input Terbuka: <span id="active-role-badge" class="underline">PPA (Petugas Pintu Air)</span>
-              </span>
-            </div>
-            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">AUTO-LH3 + GAS SYNC</span>
+        <form id="staff-input-form" onsubmit="window.SISDA_APP.submitStaffReport(event)" class="max-w-4xl mx-auto space-y-5">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-900">Mode Input Aktif: <strong id="active-role-badge">PPA (Petugas Pintu Air)</strong></span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">OPEN ACCESS</span>
           </div>
 
-          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
-            <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-              <i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i>
-              <span>1. Identitas &amp; Foto Profil Pegawai (Pop-Out PNG / WebP)</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomenklatur Bangunan *</label>
+              <input id="inp-nomenklatur" type="text" required placeholder="cth: B.BU.7 Penerus" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-              <div class="md:col-span-2 space-y-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Petugas *</label>
-                  <input type="text" id="inp-petugas" required placeholder="Contoh: IMAM TAUFIK" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Profil (PNG/WebP/JPG)</label>
-                    <input type="file" accept="image/png,image/webp,image/jpeg" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto-petugas', 'preview-inp-petugas')" class="w-full text-[11px] text-slate-600 cursor-pointer" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Atau Link Drive Foto Profil (Otomatis lh3)</label>
-                    <input type="text" id="inp-foto-petugas" oninput="window.SISDA_APP.syncDrivePreview(this, 'preview-inp-petugas')" placeholder="https://drive.google.com/file/d/..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-col items-center justify-center p-3 rounded-2xl bg-indigo-50 border border-indigo-100">
-                <div class="popout-avatar-circle" style="margin-top: 0.5rem;">
-                  <img id="preview-inp-petugas" src="https://placehold.co/240x280/1E3A8A/FACC15.png?text=PNG" alt="Preview Profil" class="popout-avatar-img" />
-                </div>
-                <span class="text-[10px] font-bold text-indigo-700 mt-2">Pratinjau Pop-Out 3D</span>
-              </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Petugas *</label>
+              <input id="inp-petugas" type="text" required placeholder="Nama lengkap petugas..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
             </div>
-          </div>
-
-          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
-            <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-              <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
-              <span>2. Lokasi, Saluran &amp; Dimensi Teknis Pintu</span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Nomenklatur Bangunan *</label>
-                <input type="text" id="inp-nomenklatur" required placeholder="Contoh: B.BU.11 ka" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Daerah Irigasi *</label>
-                <select id="inp-di" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Daerah Irigasi &amp; Korsda</label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="inp-di" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
                   <option value="Baru">D.I. Baru</option>
                   <option value="Porolinggo">D.I. Porolinggo</option>
                 </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Wilayah Korsda *</label>
-                <select id="inp-korsda" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
+                <select id="inp-korsda" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
                   <option value="Bangorejo">Bangorejo</option>
                   <option value="Cluring">Cluring</option>
                   <option value="Pesanggaran">Pesanggaran</option>
@@ -1664,155 +1743,106 @@
                 </select>
               </div>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Saluran *</label>
-                <input type="text" id="inp-saluran" required placeholder="Saluran Primer / Sekunder..." class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Pintu *</label>
-                <select id="inp-jenis" class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold">
-                  <option value="Type A Pintu Plat">Type A Pintu Plat</option>
-                  <option value="Type B Pintu Plat">Type B Pintu Plat</option>
-                  <option value="Type C2 Pintu Plat">Type C2 Pintu Plat</option>
-                  <option value="Type C3 Pintu Plat">Type C3 Pintu Plat</option>
-                  <option value="Type A bintang">Type A Bintang</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Koordinat (Lat, Lng) *</label>
-                <div class="flex gap-1.5">
-                  <input type="text" id="inp-koordinat" required value="-8.4520, 114.1320" class="w-full px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-mono font-semibold" />
-                  <button type="button" onclick="window.SISDA_APP.getGPSLocation()" title="Ambil Lokasi GPS Saat Ini" class="px-3 rounded-2xl bg-sky-100 text-sky-700 cursor-pointer border-none shrink-0">
-                    <i data-lucide="navigation" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-4 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">H1 (cm)</label>
-                <input type="number" id="inp-h1" value="230" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">H (cm)</label>
-                <input type="number" id="inp-h" value="140" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">B (cm)</label>
-                <input type="number" id="inp-b" value="70" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">t (cm)</label>
-                <input type="text" id="inp-t" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Daun Pintu</label>
-                <select id="inp-k-daun" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Drat &amp; Stang</label>
-                <select id="inp-k-drat" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Rangka Pintu</label>
-                <select id="inp-k-rangka" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                  <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                  <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                  <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-                </select>
-              </div>
-            </div>
           </div>
 
-          <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-                <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
-                <span>3. Multi-Foto Pintu (1–4) &amp; Iframe 360°</span>
-              </div>
-              <span class="text-[10px] font-semibold text-slate-400">Otomatis format lh3</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 1 (Utama)</span>
-                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto1')" class="text-[10px] w-36 cursor-pointer" />
-                </div>
-                <input type="text" id="inp-foto1" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 1..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-              </div>
-
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 2</span>
-                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto2')" class="text-[10px] w-36 cursor-pointer" />
-                </div>
-                <input type="text" id="inp-foto2" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 2..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-              </div>
-
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 3</span>
-                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto3')" class="text-[10px] w-36 cursor-pointer" />
-                </div>
-                <input type="text" id="inp-foto3" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 3..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-              </div>
-
-              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-extrabold text-slate-700">Foto Pintu 4</span>
-                  <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto4')" class="text-[10px] w-36 cursor-pointer" />
-                </div>
-                <input type="text" id="inp-foto4" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="Link Drive / URL Foto 4..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-              </div>
-            </div>
-
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <label class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
-                  <i data-lucide="compass" class="w-4 h-4 text-amber-600"></i>
-                  <span>Link / Kode Embed Iframe Foto 360°</span>
-                </label>
-                <button type="button" onclick="window.SISDA_APP.previewInput360('inp-iframe360')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold cursor-pointer border-none">
-                  Pratinjau 360°
-                </button>
-              </div>
-              <input
-                type="text"
-                id="inp-iframe360"
-                onblur="this.value=window.SISDA_APP.extractIframeSrc(this.value)"
-                placeholder='Tempel URL https://www.google.com/maps/embed?... atau <iframe src="..."></iframe>'
-                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-xs font-mono"
-              />
-            </div>
-
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Kondisi Lapangan</label>
-              <textarea id="inp-ket" rows="2" placeholder="Tuliskan catatan kondisi pintu air, debit, sedimen, atau usulan pemeliharaan..." class="w-full px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-medium"></textarea>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Saluran *</label>
+              <input id="inp-saluran" type="text" required placeholder="cth: Saluran Primer Baru" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis Pintu</label>
+              <input id="inp-jenis" type="text" value="Type A Pintu Plat" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Koordinat GPS (lat, lng)</label>
+              <div class="flex gap-1.5">
+                <input id="inp-koordinat" type="text" value="-8.4520, 114.1320" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+                <button type="button" onclick="window.SISDA_APP.getGPSLocation()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer border-none shrink-0">GPS</button>
+              </div>
             </div>
           </div>
 
-          <div class="pt-1 flex items-center justify-end gap-3">
-            <button type="button" onclick="window.SISDA_APP.switchTab('overview')" class="px-5 py-3 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer">
-              Batal
-            </button>
-            <button type="submit" class="px-6 py-3 rounded-2xl bg-grad-indigo-blue text-white text-xs font-extrabold shadow-lg flex items-center gap-2 cursor-pointer border-none">
-              <i data-lucide="send" class="w-4 h-4"></i>
-              <span>Kirim &amp; Simpan ke Peta</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">H1 (cm)</label>
+              <input id="inp-h1" type="number" step="any" value="250" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">H (cm)</label>
+              <input id="inp-h" type="number" step="any" value="180" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">B (cm)</label>
+              <input id="inp-b" type="number" step="any" value="100" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tebal t (cm)</label>
+              <input id="inp-t" type="text" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Daun Pintu</label>
+              <select id="inp-k-daun" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Drat &amp; Stang</label>
+              <select id="inp-k-drat" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Rangka Pintu</label>
+              <select id="inp-k-rangka" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Media Uploads (lh3 Drive Auto-Converter + Pop-Out Profile + 360) -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-extrabold text-slate-900">Dokumentasi Foto (Format Drive lh3 / Upload PNG-WebP) &amp; Link 360°</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex items-center gap-2.5">
+                <img id="preview-inp-petugas" src="https://placehold.co/240x280/1E3A8A/FACC15.png?text=PNG" alt="Preview Petugas" class="w-11 h-11 rounded-xl object-cover bg-white border border-slate-200 shrink-0" />
+                <div class="flex-1 min-w-0 space-y-1">
+                  <input id="inp-foto-petugas" type="text" oninput="window.SISDA_APP.syncDrivePreview(this, 'preview-inp-petugas')" placeholder="Link Drive / URL Foto Profil Pegawai..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <input type="file" accept="image/png,image/webp,image/jpeg" onchange="window.SISDA_APP.handleImageFileUpload(this, 'inp-foto-petugas', 'preview-inp-petugas')" class="text-[11px]" />
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex gap-1.5">
+                  <input id="inp-iframe360" type="text" placeholder="URL Embed / Kode Iframe Foto 360°..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+                  <button type="button" onclick="window.SISDA_APP.previewInput360('inp-iframe360')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer border-none shrink-0">Tes 360°</button>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="inp-foto1" type="text" placeholder="Link Drive / URL Foto Pintu 1 (Utama)..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+              <input id="inp-foto2" type="text" placeholder="Link Drive / URL Foto Pintu 2 (Opsional)..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+              <input id="inp-foto3" type="text" placeholder="Link Drive / URL Foto Pintu 3 (Opsional)..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+              <input id="inp-foto4" type="text" placeholder="Link Drive / URL Foto Pintu 4 (Opsional)..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan / Catatan Kondisi Lapangan</label>
+            <textarea id="inp-ket" rows="2" placeholder="Tuliskan catatan kondisi debit, kerusakan daun pintu, atau usulan perbaikan..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs"></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-lg">
+              Kirim &amp; Simpan Laporan Lapangan
             </button>
           </div>
         </form>
@@ -1820,58 +1850,47 @@
     </section>
 
     <!-- ====================================================================
-         8. VIEW: ADMIN & MANAJEMEN AKUN PEGAWAI (TAB: ADMIN)
+         8. TAB VIEW: PANEL ADMIN, KONTROL AKSES PEGAWAI, AKUN & CRUD
          ==================================================================== -->
     <section id="view-admin" class="spring-panel panel-hidden tab-view-section ios-glass-strong rounded-3xl">
       <div class="p-4 sm:p-6 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="icon-3d icon-3d-amber w-10 h-10 rounded-2xl shrink-0">
+          <div class="icon-3d icon-3d-indigo w-10 h-10 rounded-2xl shrink-0">
             <i data-lucide="shield-check" class="w-5 h-5"></i>
           </div>
           <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Panel Administrator PUPR SDA &amp; Akun</h2>
-            <p class="text-[11px] sm:text-xs text-slate-500">Kontrol Akses PPA / PEKARYA / POB, Manajemen Akun Pegawai &amp; CRUD Data</p>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">Panel Kontrol Admin PUPR SDA</h2>
+            <p class="text-xs text-slate-500">Buka/tutup fitur input PPA, PEKARYA, POB • Kelola Akun &amp; CRUD Data Pintu (<span id="admin-total-count">0</span>)</p>
           </div>
         </div>
-
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="window.SISDA_APP.pullFromGas()" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none">
-            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-            <span>Tarik Data GAS</span>
-          </button>
-          <button type="button" onclick="window.SISDA_APP.openCrudModal(-1)" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer border-none shadow-xs">
+          <select id="active-account-select" onchange="window.SISDA_APP.switchActiveAccount(this.value)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800"></select>
+          <button type="button" onclick="window.SISDA_APP.openCrudModal(-1)" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm flex items-center gap-1.5">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Tambah Pintu</span>
           </button>
-          <button type="button" onclick="window.SISDA_APP.resetDefaultDataset()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-            Reset Awal
-          </button>
+          <button type="button" onclick="window.SISDA_APP.openGasModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none">API GAS</button>
         </div>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-        <!-- Role Access Switchboard -->
-        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
+        <!-- Kontrol Buka / Tutup Input per Jabatan -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-extrabold text-slate-900">Kontrol Buka / Tutup Fitur Input Pegawai</h3>
-              <p class="text-xs text-slate-500">Aktifkan atau kunci akses penginputan laporan untuk PPA, PEKARYA, dan POB</p>
+              <p class="text-[11px] text-slate-500">Saklar ini mengontrol akses form pengisian laporan lapangan secara real-time</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(true)" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer">
-                Buka Semua
-              </button>
-              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(false)" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
-                Kunci Semua
-              </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(true)" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-extrabold cursor-pointer border-none">Buka Semua</button>
+              <button type="button" onclick="window.SISDA_APP.setAllRolesAccess(false)" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold cursor-pointer border-none">Kunci Semua</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-extrabold text-slate-900">PPA</div>
-                <div class="text-[11px] text-slate-500">Petugas Pintu Air</div>
+                <div class="text-xs font-extrabold text-slate-900">PPA (Petugas Pintu Air)</div>
                 <div id="status-text-PPA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
               </div>
               <label class="ios-switch">
@@ -1880,10 +1899,9 @@
               </label>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-extrabold text-slate-900">PEKARYA</div>
-                <div class="text-[11px] text-slate-500">Pekarya Saluran Irigasi</div>
+                <div class="text-xs font-extrabold text-slate-900">PEKARYA Saluran</div>
                 <div id="status-text-PEKARYA" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
               </div>
               <label class="ios-switch">
@@ -1892,10 +1910,9 @@
               </label>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-extrabold text-slate-900">POB</div>
-                <div class="text-[11px] text-slate-500">Petugas Operasi Bendung</div>
+                <div class="text-xs font-extrabold text-slate-900">POB (Operasi Bendung)</div>
                 <div id="status-text-POB" class="text-[11px] font-bold text-emerald-600 mt-0.5">STATUS: TERBUKA (OPEN)</div>
               </div>
               <label class="ios-switch">
@@ -1905,52 +1922,35 @@
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row gap-2 pt-1">
-            <input
-              id="admin-lock-note"
-              type="text"
-              placeholder="Pesan pengumuman saat akses input ditutup..."
-              class="flex-1 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium"
-            />
-            <button type="button" onclick="window.SISDA_APP.saveAdminLockNote()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer border-none shrink-0">
-              Simpan Pesan Kunci
-            </button>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="admin-lock-note" type="text" placeholder="Pesan pemberitahuan saat fitur input dikunci..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+            <button type="button" onclick="window.SISDA_APP.saveAdminLockNote()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer border-none shrink-0">Simpan Pesan</button>
           </div>
         </div>
 
-        <!-- Account Management Card (Pegawai & Admin + Switch Active User) -->
-        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Manajemen Akun Pegawai &amp; Administrator</h3>
-              <p class="text-xs text-slate-500">Tambah akun pegawai/admin, ganti peran aktif, atau hapus akun</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="active-account-select" onchange="window.SISDA_APP.switchActiveAccount(this.value)" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900 cursor-pointer"></select>
-            </div>
-          </div>
-
-          <form id="account-create-form" onsubmit="window.SISDA_APP.createAccount(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-            <input type="text" id="acc-nama" required placeholder="Nama Lengkap *" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
-            <input type="text" id="acc-user" required placeholder="Username *" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
-            <select id="acc-role" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+        <!-- Manajemen Akun Pegawai -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-900">Manajemen Akun Pegawai &amp; Administrator</h3>
+          <form onsubmit="window.SISDA_APP.createAccount(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input id="acc-nama" type="text" required placeholder="Nama Lengkap..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
+            <input id="acc-user" type="text" required placeholder="Username..." class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+            <select id="acc-role" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
               <option value="PPA">PPA</option>
               <option value="PEKARYA">PEKARYA</option>
               <option value="POB">POB</option>
               <option value="ADMIN">ADMIN</option>
             </select>
-            <select id="acc-korsda" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-              <option value="Bangorejo">Bangorejo</option>
-              <option value="Cluring">Cluring</option>
-              <option value="Pesanggaran">Pesanggaran</option>
-              <option value="Genteng">Genteng</option>
+            <select id="acc-korsda" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+              <option value="Bangorejo">Korsda Bangorejo</option>
+              <option value="Cluring">Korsda Cluring</option>
+              <option value="Pesanggaran">Korsda Pesanggaran</option>
+              <option value="Genteng">Korsda Genteng</option>
             </select>
-            <input type="text" id="acc-foto" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Drive Foto (lh3)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer border-none">
-              + Tambah Akun
-            </button>
+            <div class="flex gap-1.5">
+              <input id="acc-foto" type="text" placeholder="Link Drive Foto Profil..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none shrink-0">Tambah</button>
+            </div>
           </form>
-
           <div class="overflow-x-auto">
             <table class="sisda-table">
               <thead>
@@ -1967,21 +1967,22 @@
           </div>
         </div>
 
-        <!-- CRUD Asset Table -->
-        <div class="p-4 sm:p-5 rounded-3xl bg-white/85 border border-slate-200/80 space-y-3">
+        <!-- CRUD Table Aset Pintu -->
+        <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-slate-200 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">Kelola Data Bangunan (<span id="admin-total-count">0</span>)</h3>
+            <h3 class="text-sm font-extrabold text-slate-900">CRUD Data Bangunan &amp; Pintu Air</h3>
+            <button type="button" onclick="window.SISDA_APP.resetDefaultDataset()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer border-none">Reset Data Awal</button>
           </div>
           <div class="overflow-x-auto">
             <table class="sisda-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th>ID Pintu</th>
                   <th>Nomenklatur</th>
                   <th>Petugas</th>
                   <th>Wilayah</th>
                   <th>Kondisi</th>
-                  <th class="text-right">Kelola</th>
+                  <th class="text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="admin-crud-tbody"></tbody>
@@ -1992,266 +1993,310 @@
     </section>
 
     <!-- ====================================================================
-         9. MODAL: CRUD CREATE / EDIT PINTU AIR
+         9. MODAL: ADMIN CRUD PINTU AIR
          ==================================================================== -->
     <div id="crud-modal" class="spring-panel panel-hidden modal-backdrop">
       <div class="ios-glass-strong rounded-3xl max-w-2xl modal-card">
         <div class="p-4 sm:p-5 border-b border-slate-200/70 flex items-center justify-between">
-          <h3 id="crud-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Tambah / Edit Data Bangunan Pintu Air</h3>
+          <h3 id="crud-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Edit Data Pintu Air</h3>
           <button type="button" onclick="window.SISDA_APP.closeCrudModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-
-        <form id="crud-form" onsubmit="window.SISDA_APP.saveCrudAsset(event)" class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <form id="crud-form" onsubmit="window.SISDA_APP.saveCrudAsset(event)" class="p-4 sm:p-5 overflow-y-auto space-y-3">
           <input type="hidden" id="crud-edit-index" value="-1" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">ID Pintu</label>
+              <input id="crud-id" type="text" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Nomenklatur</label>
+              <input id="crud-nomenklatur" type="text" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Nama Petugas</label>
+              <input id="crud-petugas" type="text" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+            </div>
+          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">ID Pintu</label>
-              <input type="text" id="crud-id" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono font-bold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomenklatur *</label>
-              <input type="text" id="crud-nomenklatur" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Petugas *</label>
-              <input type="text" id="crud-petugas" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jabatan</label>
-              <select id="crud-jabatan" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Jabatan</label>
+              <select id="crud-jabatan" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
                 <option value="PPA">PPA</option>
                 <option value="PEKARYA">PEKARYA</option>
                 <option value="POB">POB</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Daerah Irigasi</label>
-              <select id="crud-di" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Daerah Irigasi</label>
+              <select id="crud-di" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
                 <option value="Baru">Baru</option>
                 <option value="Porolinggo">Porolinggo</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Korsda</label>
-              <select id="crud-korsda" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Korsda</label>
+              <select id="crud-korsda" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
                 <option value="Bangorejo">Bangorejo</option>
                 <option value="Cluring">Cluring</option>
                 <option value="Pesanggaran">Pesanggaran</option>
                 <option value="Genteng">Genteng</option>
               </select>
             </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Saluran</label>
-              <input type="text" id="crud-saluran" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis Pintu</label>
-              <input type="text" id="crud-jenis" value="Type C2 Pintu Plat" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Latitude *</label>
-              <input type="number" step="any" id="crud-lat" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Longitude *</label>
-              <input type="number" step="any" id="crud-lng" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-4 gap-2">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">H1 (cm)</label>
-              <input type="number" id="crud-h1" value="230" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">H (cm)</label>
-              <input type="number" id="crud-h" value="140" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">B (cm)</label>
-              <input type="number" id="crud-b" value="70" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">t (cm)</label>
-              <input type="text" id="crud-t" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Daun Pintu</label>
-              <select id="crud-k-daun" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Drat/Stang</label>
-              <select id="crud-k-drat" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kondisi Rangka</label>
-              <select id="crud-k-rangka" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
-                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
-                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
-                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-[11px] font-extrabold text-indigo-900">Foto Profil Pegawai (Pop-Out PNG/WebP • lh3)</label>
-              <input type="file" accept="image/png,image/webp,image/jpeg" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto-petugas')" class="text-[10px] w-36 cursor-pointer" />
-            </div>
-            <input type="text" id="crud-foto-petugas" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto Profil Pegawai (otomatis lh3)..." class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="flex justify-between items-center gap-1">
-                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 1</span>
-                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto1')" class="text-[10px] w-32 cursor-pointer" />
-              </div>
-              <input type="text" id="crud-foto1" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 1..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Nama Saluran</label>
+              <input id="crud-saluran" type="text" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
             </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="flex justify-between items-center gap-1">
-                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 2</span>
-                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto2')" class="text-[10px] w-32 cursor-pointer" />
-              </div>
-              <input type="text" id="crud-foto2" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 2..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="flex justify-between items-center gap-1">
-                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 3</span>
-                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto3')" class="text-[10px] w-32 cursor-pointer" />
-              </div>
-              <input type="text" id="crud-foto3" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 3..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="flex justify-between items-center gap-1">
-                <span class="text-[10px] font-extrabold text-slate-700">Foto Pintu 4</span>
-                <input type="file" accept="image/*" onchange="window.SISDA_APP.handleImageFileUpload(this, 'crud-foto4')" class="text-[10px] w-32 cursor-pointer" />
-              </div>
-              <input type="text" id="crud-foto4" onblur="this.value=window.SISDA_APP.formatDriveToLh3(this.value)" placeholder="URL / Link Drive Foto 4..." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs" />
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Jenis Pintu</label>
+              <input id="crud-jenis" type="text" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
             </div>
           </div>
 
-          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-[11px] font-extrabold text-amber-900">Link / Kode Embed Iframe Foto 360°</label>
-              <button type="button" onclick="window.SISDA_APP.previewInput360('crud-iframe360')" class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold cursor-pointer border-none">
-                Pratinjau 360°
-              </button>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <div class="sm:col-span-1">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Lat</label>
+              <input id="crud-lat" type="number" step="any" required class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
             </div>
-            <input type="text" id="crud-iframe360" onblur="this.value=window.SISDA_APP.extractIframeSrc(this.value)" placeholder='Tempel URL embed 360° atau tag <iframe src="..."></iframe>' class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-mono" />
+            <div class="sm:col-span-1">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Lng</label>
+              <input id="crud-lng" type="number" step="any" required class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">H1</label>
+              <input id="crud-h1" type="number" step="any" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">H</label>
+              <input id="crud-h" type="number" step="any" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">B</label>
+              <input id="crud-b" type="number" step="any" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">t</label>
+              <input id="crud-t" type="text" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
+            </div>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan Lapangan</label>
-            <textarea id="crud-ket" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Kondisi Daun Pintu</label>
+              <select id="crud-k-daun" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Kondisi Drat Stang</label>
+              <select id="crud-k-drat" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">Kondisi Rangka</label>
+              <select id="crud-k-rangka" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                <option value="Beroperasi dengan baik">Beroperasi dengan baik</option>
+                <option value="Beroperasi terdapat kerusakan">Beroperasi terdapat kerusakan</option>
+                <option value="Rusak tidak dapat dioperasikan">Rusak tidak dapat dioperasikan</option>
+              </select>
+            </div>
           </div>
 
-          <div class="pt-2 flex justify-end gap-2">
-            <button type="button" onclick="window.SISDA_APP.closeCrudModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer border-none">Batal</button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none">Simpan Perubahan</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="crud-foto-petugas" type="text" placeholder="Link Drive / URL Foto Profil Pegawai (lh3)..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            <input id="crud-iframe360" type="text" placeholder="URL Embed / Kode Iframe Foto 360°..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            <input id="crud-foto1" type="text" placeholder="Link Drive / URL Foto Pintu 1..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            <input id="crud-foto2" type="text" placeholder="Link Drive / URL Foto Pintu 2..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            <input id="crud-foto3" type="text" placeholder="Link Drive / URL Foto Pintu 3..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+            <input id="crud-foto4" type="text" placeholder="Link Drive / URL Foto Pintu 4..." class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs" />
+          </div>
+
+          <textarea id="crud-ket" rows="2" placeholder="Keterangan lapangan..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"></textarea>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="window.SISDA_APP.closeCrudModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer border-none">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none">Simpan Perubahan</button>
           </div>
         </form>
       </div>
     </div>
 
     <!-- ====================================================================
-         10. MODAL: API GOOGLE APPS SCRIPT (GAS) INTEGRATION
+         10. MODAL: KONFIGURASI GOOGLE APPS SCRIPT (GAS)
          ==================================================================== -->
     <div id="gas-modal" class="spring-panel panel-hidden modal-backdrop">
-      <div class="ios-glass-strong rounded-3xl max-w-2xl modal-card">
+      <div class="ios-glass-strong rounded-3xl max-w-xl modal-card">
         <div class="p-4 sm:p-5 border-b border-slate-200/70 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="icon-3d icon-3d-cyan w-10 h-10 rounded-2xl shrink-0">
-              <i data-lucide="cloud-cog" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Konfigurasi API Google Apps Script (GAS)</h3>
-              <p class="text-[11px] text-slate-500">Endpoint aktif tertanam untuk sinkronisasi Spreadsheet &amp; Drive</p>
-            </div>
-          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Integrasi API Google Apps Script (GAS)</h3>
           <button type="button" onclick="window.SISDA_APP.closeGasModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-
-        <div class="p-5 overflow-y-auto space-y-4">
+        <div class="p-4 sm:p-5 space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Web App URL Google Apps Script</label>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                id="gas-endpoint-url"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                class="flex-1 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-mono"
-              />
-              <button type="button" onclick="window.SISDA_APP.saveAndSyncGas()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold cursor-pointer border-none shrink-0 flex items-center justify-center gap-1.5">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Simpan &amp; Uji GAS</span>
-              </button>
-            </div>
-            <div class="flex items-center justify-between mt-2">
-              <span class="text-[11px] text-slate-500">Default aktif sudah tertanam otomatis.</span>
-              <button type="button" onclick="window.SISDA_APP.resetGasToDefault()" class="text-[11px] font-bold text-indigo-600 cursor-pointer bg-transparent border-none">
-                Pulihkan URL Default
-              </button>
-            </div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Web App Deployment URL</label>
+            <input id="gas-endpoint-url" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono" />
           </div>
-
-          <div id="gas-test-result" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700">
-            Status Endpoint: Siap disinkronkan.
+          <div id="gas-test-result" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Endpoint Google Apps Script siap digunakan untuk sinkronisasi Spreadsheet &amp; Drive.
+          </div>
+          <div class="flex flex-wrap justify-between gap-2">
+            <button type="button" onclick="window.SISDA_APP.resetGasToDefault()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer border-none">Reset URL Default</button>
+            <button type="button" onclick="window.SISDA_APP.saveAndSyncGas()" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer border-none">Simpan &amp; Sinkronkan</button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- ====================================================================
-         11. MODAL: 360 PANORAMA / STREET VIEWER (SAFE SANDBOX + FALLBACK)
+         11. MODAL: PANORAMA 360° VIEWER
          ==================================================================== -->
-    <div id="viewer360-modal" class="spring-panel panel-hidden modal-backdrop" style="background: rgba(2, 6, 23, 0.78);">
-      <div class="ios-glass-strong rounded-3xl max-w-4xl modal-card" style="height: 78vh;">
+    <div id="viewer360-modal" class="spring-panel panel-hidden modal-backdrop">
+      <div class="ios-glass-strong rounded-3xl max-w-4xl modal-card">
         <div class="p-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="icon-3d icon-3d-amber w-9 h-9 rounded-xl shrink-0">
-              <i data-lucide="compass" class="w-4 h-4"></i>
-            </div>
-            <h3 id="viewer360-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Panorama 360° Bangunan Air</h3>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <a id="viewer360-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-bold flex items-center gap-1" style="text-decoration: none;">
-              <span>Tab Baru</span>
-              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-            </a>
-            <button type="button" onclick="window.SISDA_APP.close360Viewer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer border-none">
+          <h3 id="viewer360-title" class="text-sm font-extrabold text-slate-900 truncate">Panorama 360° Bangunan Irigasi</h3>
+          <div class="flex items-center gap-2">
+            <a id="viewer360-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">Buka Tab Baru</a>
+            <button type="button" onclick="window.SISDA_APP.close360Viewer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
-        <div class="relative flex-1 bg-slate-900">
-          <iframe
-            id="viewer360-iframe"
-            src=""
-            class="w-full h-full"
-            style="border: none;"
-            sandbox="allow-scripts allow-popups allow-forms"
-            allowfullscreen
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-          ></iframe>
+        <div class="aspect-video w-full bg-slate-900">
+          <iframe id="viewer360-iframe" src="" class="w-full h-full border-0" sandbox="allow-scripts allow-popups allow-forms" loading="lazy" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         11B. MODAL: KELOLA PATH LINE SALURAN & IMPORT KML/GPX/GEOJSON
+         ==================================================================== -->
+    <div id="channel-modal" class="spring-panel panel-hidden modal-backdrop">
+      <div class="ios-glass-strong rounded-3xl max-w-3xl modal-card">
+        <div class="p-4 sm:p-5 border-b border-slate-200/70 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="icon-3d icon-3d-emerald w-10 h-10 rounded-2xl shrink-0">
+              <i data-lucide="route" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Path Line Saluran Irigasi &amp; Import Trase</h3>
+              <p class="text-[11px] text-slate-500 truncate">Gambar manual di peta, import KML/GPX/GeoJSON Google Earth, atau input koordinat lat,lng</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.SISDA_APP.closeChannelManagerModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer border-none shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+          <!-- Import KML / GPX / GeoJSON Card -->
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-indigo-950">Import File Trase Saluran (.KML / .GPX / .GEOJSON)</div>
+                <div class="text-[11px] text-indigo-700">Unggah path saluran hasil ekspor Google Earth atau peta GIS</div>
+              </div>
+              <label class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer shadow-xs flex items-center gap-1.5">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                <span>Pilih File KML/GeoJSON</span>
+                <input type="file" accept=".kml,.kmz,.geojson,.json,.gpx" onchange="window.SISDA_APP.handleChannelFileImport(this)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Manual Coordinates / Preset Channel Form -->
+          <form id="channel-coord-form" onsubmit="window.SISDA_APP.saveChannelFromForm(event)" class="p-4 rounded-2xl bg-white/90 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div id="ch-form-title" class="text-xs font-extrabold text-slate-900">Tambah / Input Koordinat Trase &amp; Penugasan Petugas</div>
+              <button type="button" id="btn-cancel-edit-ch" onclick="window.SISDA_APP.resetChannelForm()" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold cursor-pointer border-none">Batal Edit</button>
+            </div>
+            <input type="hidden" id="ch-edit-id" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input type="text" id="ch-nama" required list="preset-saluran-list" placeholder="Nama Saluran..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+              <datalist id="preset-saluran-list">
+                <option value="Saluran Primer Baru"></option>
+                <option value="Primer Porolinggo"></option>
+                <option value="Saluran Sekunder Bangorejo"></option>
+                <option value="Saluran Sekunder Cluring"></option>
+                <option value="Saluran Sekunder Pesanggaran"></option>
+                <option value="Saluran Sekunder Kandar"></option>
+                <option value="Saluran Sekunder Jabung"></option>
+                <option value="Saluran Sekunder Plampangrejo"></option>
+                <option value="Saluran Sekunder Sumbermulyo"></option>
+              </datalist>
+              <select id="ch-jenis" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Primer">Primer</option>
+                <option value="Sekunder">Sekunder</option>
+                <option value="Tersier">Tersier</option>
+              </select>
+              <select id="ch-di" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Baru">D.I. Baru</option>
+                <option value="Porolinggo">D.I. Porolinggo</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2 space-y-1.5">
+                <select id="ch-staff" onchange="window.SISDA_APP.toggleNewStaffInline('ch', this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+                  <option value="">-- Pilih Pegawai Penanggung Jawab Saluran --</option>
+                </select>
+                <div id="ch-new-staff-box" class="hidden grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-indigo-50 border border-indigo-200">
+                  <input type="text" id="ch-new-staff-name" placeholder="Nama lengkap pegawai baru..." class="col-span-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold" />
+                  <select id="ch-new-staff-role" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold">
+                    <option value="PPA">PPA</option>
+                    <option value="PEKARYA">PEKARYA</option>
+                    <option value="POB">POB</option>
+                  </select>
+                </div>
+              </div>
+              <select id="ch-korsda" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+                <option value="Bangorejo">Korsda Bangorejo</option>
+                <option value="Cluring">Korsda Cluring</option>
+                <option value="Pesanggaran">Korsda Pesanggaran</option>
+                <option value="Genteng">Korsda Genteng</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-[11px] font-bold text-slate-600">Titik Koordinat Trase (satu pasang <code>lat, lng</code> per baris, min. 2 titik)</label>
+              <button type="button" onclick="window.SISDA_APP.closeChannelManagerModal(); window.SISDA_APP.startDrawingChannelPath();" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] font-extrabold cursor-pointer border border-amber-300 flex items-center gap-1.5">
+                <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
+                <span>Gambar Langsung di Peta</span>
+              </button>
+            </div>
+            <div>
+              <textarea id="ch-coords" rows="4" required placeholder="-8.4368, 114.0945&#10;-8.4417, 114.1010&#10;-8.4563, 114.1342" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono"></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" id="btn-submit-channel" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer border-none shadow-sm">
+                Simpan Path &amp; Penugasan
+              </button>
+            </div>
+          </form>
+
+          <!-- Saved Channel Paths List -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900">Daftar Path Line Saluran &amp; Petugas (<span id="channel-list-count">0</span>)</div>
+              <div class="flex items-center gap-2">
+                <select id="filter-channel-staff" onchange="window.SISDA_APP.renderChannelManagerList()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
+                  <option value="ALL">Semua Petugas</option>
+                </select>
+                <button type="button" onclick="window.SISDA_APP.toggleChannelPathsVisibility()" class="text-[11px] font-bold text-indigo-600 cursor-pointer bg-transparent border-none">
+                  Toggle Layer Peta
+                </button>
+              </div>
+            </div>
+            <div id="channel-paths-list" class="space-y-2"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -2277,8 +2322,60 @@
         ACTIVE_ACC: 'sisda_pupr_active_acc_v3',
         ACCESS: 'sisda_pupr_role_access_v3',
         GAS_URL: 'sisda_pupr_gas_url_v3',
-        LOCK_NOTE: 'sisda_pupr_lock_note_v3'
+        LOCK_NOTE: 'sisda_pupr_lock_note_v3',
+        CHANNELS: 'sisda_pupr_channel_paths_v1'
       };
+
+      const INITIAL_CHANNEL_PATHS = [
+        {
+          id_saluran: 'CH-BARU-PRIMER-01',
+          nama_saluran: 'Saluran Primer Baru (Karangdoro - Penerus)',
+          jenis_saluran: 'Primer',
+          daerah_irigasi: 'Baru',
+          korsda: 'Bangorejo',
+          id_pegawai: 'USR-PPA-001',
+          nama_pegawai: 'Mohamad Misbahkul Moenir',
+          jabatan_pegawai: 'PPA',
+          panjang_meter: 4892.5,
+          coords: [
+            [-8.4368, 114.0945],
+            [-8.4417101, 114.1010505],
+            [-8.4563265, 114.134281]
+          ]
+        },
+        {
+          id_saluran: 'CH-PORO-PRIMER-01',
+          nama_saluran: 'Primer Porolinggo (BP 0 Penerus)',
+          jenis_saluran: 'Primer',
+          daerah_irigasi: 'Porolinggo',
+          korsda: 'Genteng',
+          id_pegawai: 'USR-POB-001',
+          nama_pegawai: 'Hari POB Bendung',
+          jabatan_pegawai: 'POB',
+          panjang_meter: 7115.2,
+          coords: [
+            [-8.289381, 114.0909239],
+            [-8.3125, 114.1082],
+            [-8.3410, 114.1290]
+          ]
+        },
+        {
+          id_saluran: 'CH-BARU-SEK-CLURING',
+          nama_saluran: 'Saluran Sekunder Cluring & Plampangrejo',
+          jenis_saluran: 'Sekunder',
+          daerah_irigasi: 'Baru',
+          korsda: 'Cluring',
+          id_pegawai: 'USR-PKY-001',
+          nama_pegawai: 'Sutrisno Pekarya',
+          jabatan_pegawai: 'PEKARYA',
+          panjang_meter: 5534.8,
+          coords: [
+            [-8.4412, 114.2185],
+            [-8.4530, 114.2410],
+            [-8.4624753, 114.2639916]
+          ]
+        }
+      ];
 
       const INITIAL_ACCOUNTS = [
         {
@@ -2295,7 +2392,7 @@
           nama_lengkap: 'Mohamad Misbahkul Moenir',
           jabatan: 'PPA',
           korsda: 'Bangorejo',
-          url_foto_profil: 'https://placehold.co/240x280/0F172A/38BDF8.png?text=MOENIR'
+          url_foto_profil: 'https://placehold.co/240x280/2563EB/FFFFFF.png?text=PPA'
         },
         {
           id_akun: 'USR-POB-001',
@@ -2303,7 +2400,7 @@
           nama_lengkap: 'Hari POB Bendung',
           jabatan: 'POB',
           korsda: 'Bangorejo',
-          url_foto_profil: 'https://placehold.co/240x280/1E3A8A/FACC15.png?text=HARI'
+          url_foto_profil: 'https://placehold.co/240x280/059669/FFFFFF.png?text=POB'
         },
         {
           id_akun: 'USR-PKY-001',
@@ -2311,236 +2408,185 @@
           nama_lengkap: 'Sutrisno Pekarya',
           jabatan: 'PEKARYA',
           korsda: 'Cluring',
-          url_foto_profil: 'https://placehold.co/240x280/E11D48/FFFFFF.png?text=SUTRISNO'
+          url_foto_profil: 'https://placehold.co/240x280/D97706/FFFFFF.png?text=PEKARYA'
         }
       ];
 
       const INITIAL_IRRIGATION_DATA = [
         {
-          id: "DI-BARU-0000",
-          nomenklatur: "Bendung Karangdoro",
-          petugas: "HARI",
-          jabatan: "POB",
-          di: "Baru",
-          korsda: "Bangorejo",
-          saluran: "Saluran Primer Baru (Intake Utama)",
-          jenis: "Bendung Gerak & Pintu Intake",
+          id: 'DI-BARU-0000',
+          nomenklatur: 'Bendung Karangdoro',
+          petugas: 'HARI',
+          jabatan: 'POB',
+          di: 'Baru',
+          korsda: 'Bangorejo',
+          saluran: 'Saluran Primer Baru (Intake Utama)',
+          jenis: 'Bendung Gerak & Pintu Intake',
           lat: -8.4368,
           lng: 114.0945,
           h1: 620,
           h: 410,
           b: 350,
-          t: "15",
-          k_daun: "Beroperasi dengan baik",
-          k_drat: "Beroperasi dengan baik",
-          k_rangka: "Beroperasi dengan baik",
-          ket: "Bangunan pengambilan utama Daerah Irigasi Baru. Debit normal & operasi pintu terkendali.",
-          url_foto_petugas: "https://placehold.co/240x280/1E3A8A/FACC15.png?text=HARI+POB",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/158fwzH-z1neIBMYhMUA6pyLgtZD9lA1L",
-          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1K6aT9R3WlEepxRBLD0-3c_5559abVm_M",
-          url_foto_pintu3: "",
-          url_foto_pintu4: "",
-          iframe_360: "https://www.google.com/maps/embed?pb=!4v1797068688324!6m8!1m7!1sCAoSHENJQUJJaEFBb3p5eU1vU2pONndvMm90Y1JaNkg.!2m2!1d-8.456327975372222!2d114.1344318868705!3f143!4f0!5f0.7820865974627469",
+          t: '15',
+          k_daun: 'Beroperasi dengan baik',
+          k_drat: 'Beroperasi dengan baik',
+          k_rangka: 'Beroperasi dengan baik',
+          ket: 'Bangunan pengambilan utama Daerah Irigasi Baru. Debit normal & operasi pintu terkendali.',
+          url_foto_petugas: 'https://placehold.co/240x280/059669/FFFFFF.png?text=HARI',
+          url_foto_pintu1: 'https://placehold.co/800x450/1E3A8A/FACC15?text=Bendung+Karangdoro',
+          url_foto_pintu2: '',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: '',
           featured: true,
-          badgeColor: "indigo"
+          badgeColor: 'blue'
         },
         {
-          id: "DI-BARU-0013",
-          nomenklatur: "B.BU.6 Penerus",
-          petugas: "MOHAMAD MISBAHKUL MOENIR",
-          jabatan: "PPA",
-          di: "Baru",
-          korsda: "Bangorejo",
-          saluran: "Saluran Primer Baru",
-          jenis: "Type A Pintu Plat",
-          lat: -8.4563265,
-          lng: 114.134281,
-          h1: 570,
-          h: 370,
-          b: 200,
-          t: "12",
-          k_daun: "Beroperasi terdapat kerusakan",
-          k_drat: "Beroperasi terdapat kerusakan",
-          k_rangka: "Beroperasi terdapat kerusakan",
-          ket: "Jumlah pintu ada 4 kondisi pintu kurang baik minta ganti dari sekot balok ke plat",
-          url_foto_petugas: "https://placehold.co/240x280/0F172A/38BDF8.png?text=MOENIR+PPA",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/195lhf3e6t0VtkhYfrCzi_knhuk6y2abc",
-          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1nHtgEdcLGbs0yzCYw9YNOuQU9BBavPML",
-          url_foto_pintu3: "https://lh3.googleusercontent.com/d/1-7OkFvUQ1bzFFQk99wI0AHq8UARE4JhE",
-          url_foto_pintu4: "",
-          iframe_360: "https://www.google.com/maps/embed?pb=!4v1797068688324!6m8!1m7!1sCAoSHENJQUJJaEFBb3p5eU1vU2pONndvMm90Y1JaNkg.!2m2!1d-8.456327975372222!2d114.1344318868705!3f143!4f0!5f0.7820865974627469",
-          featured: true,
-          badgeColor: "amber"
-        },
-        {
-          id: "DI-BARU-0001",
-          nomenklatur: "B.BU.1 Penerus",
-          petugas: "IMAM TAUFIK",
-          jabatan: "PPA",
-          di: "Baru",
-          korsda: "Bangorejo",
-          saluran: "Saluran Primer Baru",
-          jenis: "Type A Pintu Plat",
+          id: 'DI-BARU-0001',
+          nomenklatur: 'B.BU.1 Penerus',
+          petugas: 'IMAM TAUFIK',
+          jabatan: 'PPA',
+          di: 'Baru',
+          korsda: 'Bangorejo',
+          saluran: 'Saluran Primer Baru',
+          jenis: 'Type A Pintu Plat',
           lat: -8.4417101,
           lng: 114.1010505,
           h1: 540,
           h: 290,
           b: 303,
-          t: "1",
-          k_daun: "Beroperasi dengan baik",
-          k_drat: "Beroperasi dengan baik",
-          k_rangka: "Beroperasi dengan baik",
-          ket: "Jumlah pintu 4 dan daun pintu berfungsi optimal",
-          url_foto_petugas: "https://placehold.co/240x280/1D4ED8/FFFFFF.png?text=IMAM+PPA",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/158fwzH-z1neIBMYhMUA6pyLgtZD9lA1L",
-          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1rPkOtlmsOqR81ZSKVlsf90EuxILT6xLL",
-          url_foto_pintu3: "",
-          url_foto_pintu4: "",
-          iframe_360: "",
+          t: '1',
+          k_daun: 'Beroperasi dengan baik',
+          k_drat: 'Beroperasi dengan baik',
+          k_rangka: 'Beroperasi dengan baik',
+          ket: 'Jumlah pintu 4 dan daun pintu berfungsi dengan baik.',
+          url_foto_petugas: 'https://placehold.co/240x280/2563EB/FFFFFF.png?text=IMAM',
+          url_foto_pintu1: 'https://lh3.googleusercontent.com/d/158fwzH-z1neIBMYhMUA6pyLgtZD9lA1L',
+          url_foto_pintu2: '',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: '',
           featured: true,
-          badgeColor: "blue"
+          badgeColor: 'indigo'
         },
         {
-          id: "DI-BARU-0295",
-          nomenklatur: "B.PR.3 Plampangrejo",
-          petugas: "MOH. RIDWAN",
-          jabatan: "PPA",
-          di: "Baru",
-          korsda: "Cluring",
-          saluran: "Saluran Sekunder Plampangrejo",
-          jenis: "Type C2 Pintu Plat",
+          id: 'DI-BARU-0013',
+          nomenklatur: 'B.BU.6 Penerus',
+          petugas: 'MOHAMAD MISBAHKUL MOENIR',
+          jabatan: 'PPA',
+          di: 'Baru',
+          korsda: 'Bangorejo',
+          saluran: 'Saluran Primer Baru',
+          jenis: 'Type A Pintu Plat',
+          lat: -8.4563265,
+          lng: 114.134281,
+          h1: 570,
+          h: 370,
+          b: 200,
+          t: '12',
+          k_daun: 'Beroperasi terdapat kerusakan',
+          k_drat: 'Beroperasi terdapat kerusakan',
+          k_rangka: 'Beroperasi terdapat kerusakan',
+          ket: 'Jumlah pintu ada 4 kondisi pintu kurang baik minta ganti dari sekot balok ke plat.',
+          url_foto_petugas: 'https://placehold.co/240x280/2563EB/FFFFFF.png?text=MOENIR',
+          url_foto_pintu1: 'https://lh3.googleusercontent.com/d/195lhf3e6t0VtkhYfrCzi_knhuk6y2abc',
+          url_foto_pintu2: '',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: 'https://www.google.com/maps/embed?pb=!4v1797068688324!6m8!1m7!1sCAoSHENJQUJJaEFBb3p5eU1vU2pONndvMm90Y1JaNkg.!2m2!1d-8.456327975372222!2d114.1344318868705!3f143!4f0!5f0.7820865974627469',
+          featured: true,
+          badgeColor: 'amber'
+        },
+        {
+          id: 'DI-BARU-0295',
+          nomenklatur: 'B.PR.3',
+          petugas: 'MOH. RIDWAN',
+          jabatan: 'PPA',
+          di: 'Baru',
+          korsda: 'Cluring',
+          saluran: 'Saluran Sekunder Plampangrejo',
+          jenis: 'Type C2 Pintu Plat',
           lat: -8.4624753,
           lng: 114.2639916,
           h1: 74,
           h: 153,
           b: 70,
-          t: "0.5",
-          k_daun: "Beroperasi dengan baik",
-          k_drat: "Beroperasi dengan baik",
-          k_rangka: "Beroperasi dengan baik",
-          ket: "Beroperasi dengan baik melayani areal persawahan Cluring",
-          url_foto_petugas: "https://placehold.co/240x280/047857/FFFFFF.png?text=RIDWAN+PPA",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1kYNbleWDZAeJdClb_eYnmKmJ2BL_B4hR",
-          url_foto_pintu2: "",
-          url_foto_pintu3: "",
-          url_foto_pintu4: "",
-          iframe_360: "",
+          t: '0.5',
+          k_daun: 'Beroperasi dengan baik',
+          k_drat: 'Beroperasi dengan baik',
+          k_rangka: 'Beroperasi dengan baik',
+          ket: 'Beroperasi dengan baik.',
+          url_foto_petugas: 'https://placehold.co/240x280/059669/FFFFFF.png?text=RIDWAN',
+          url_foto_pintu1: 'https://lh3.googleusercontent.com/d/1kYNbleWDZAeJdClb_eYnmKmJ2BL_B4hR',
+          url_foto_pintu2: '',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: '',
           featured: true,
-          badgeColor: "emerald"
+          badgeColor: 'emerald'
         },
         {
-          id: "DI-BARU-0413",
-          nomenklatur: "B.SM.2 ki Sumbermulyo",
-          petugas: "JIWO HADI",
-          jabatan: "PPA",
-          di: "Baru",
-          korsda: "Pesanggaran",
-          saluran: "Saluran Sekunder Sumbermulyo",
-          jenis: "Type B Pintu Plat",
+          id: 'DI-BARU-0413',
+          nomenklatur: 'B.SM.2 ki',
+          petugas: 'JIWO HADI',
+          jabatan: 'PPA',
+          di: 'Baru',
+          korsda: 'Pesanggaran',
+          saluran: 'Saluran Sekunder Sumbermulyo',
+          jenis: 'Type B Pintu Plat',
           lat: -8.526215,
           lng: 114.1005881,
           h1: 350,
           h: 270,
           b: 110,
-          t: "1",
-          k_daun: "Beroperasi dengan baik",
-          k_drat: "Beroperasi dengan baik",
-          k_rangka: "Beroperasi dengan baik",
-          ket: "Pintu pelimpah B.SM.2 ki type B dalam kondisi baik dan beroperasi normal",
-          url_foto_petugas: "https://placehold.co/240x280/0284C7/FFFFFF.png?text=JIWO+PPA",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1oHbQdWIA7-TgKCn0T6hw3yt_0xPitRZW",
-          url_foto_pintu2: "",
-          url_foto_pintu3: "",
-          url_foto_pintu4: "",
-          iframe_360: "",
+          t: '1',
+          k_daun: 'Beroperasi dengan baik',
+          k_drat: 'Beroperasi dengan baik',
+          k_rangka: 'Beroperasi dengan baik',
+          ket: 'Pintu pelimpah B.SM.2 ki Type B dalam kondisi baik dan beroperasi normal.',
+          url_foto_petugas: 'https://placehold.co/240x280/E11D48/FFFFFF.png?text=JIWO',
+          url_foto_pintu1: 'https://lh3.googleusercontent.com/d/1oHbQdWIA7-TgKCn0T6hw3yt_0xPitRZW',
+          url_foto_pintu2: '',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: '',
           featured: true,
-          badgeColor: "cyan"
+          badgeColor: 'rose'
         },
         {
-          id: "DI-PORO-0001",
-          nomenklatur: "BP 0 (P 0) Penerus",
-          petugas: "ACHMAD ROFIQ",
-          jabatan: "POB",
-          di: "Porolinggo",
-          korsda: "Genteng",
-          saluran: "Primer Porolinggo",
-          jenis: "Type B Pintu Plat",
+          id: 'DI-PORO-0001',
+          nomenklatur: 'BP 0 (P 0) Penerus',
+          petugas: 'ACHMAD ROFIQ',
+          jabatan: 'PPA',
+          di: 'Porolinggo',
+          korsda: 'Genteng',
+          saluran: 'Primer Porolinggo',
+          jenis: 'Type B Pintu Plat',
           lat: -8.289381,
           lng: 114.0909239,
           h1: 320,
           h: 250,
           b: 102,
-          t: "0.9",
-          k_daun: "Beroperasi dengan baik",
-          k_drat: "Beroperasi dengan baik",
-          k_rangka: "Beroperasi dengan baik",
-          ket: "Jumlah pintu penerus ada 3 pintu, semua dalam kondisi baik dan beroperasi lancar",
-          url_foto_petugas: "https://placehold.co/240x280/4F46E5/FFFFFF.png?text=ROFIQ+POB",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/1juHTnmwypqNpT5iAjykeI8j9pP37s4e-",
-          url_foto_pintu2: "https://lh3.googleusercontent.com/d/1E32SKKHzvGraVBijNN4J_ztxjN7U-Ey1",
-          url_foto_pintu3: "https://lh3.googleusercontent.com/d/10zR_wiXM5bV-BghO22Vg6jUifrvr9FiU",
-          url_foto_pintu4: "",
-          iframe_360: "",
+          t: '0.9',
+          k_daun: 'Beroperasi dengan baik',
+          k_drat: 'Beroperasi dengan baik',
+          k_rangka: 'Beroperasi dengan baik',
+          ket: 'Jumlah pintu penerus ada 3 pintu, semua dalam kondisi baik dan beroperasi lancar.',
+          url_foto_petugas: 'https://placehold.co/240x280/0284C7/FFFFFF.png?text=ROFIQ',
+          url_foto_pintu1: 'https://lh3.googleusercontent.com/d/1juHTnmwypqNpT5iAjykeI8j9pP37s4e-',
+          url_foto_pintu2: 'https://lh3.googleusercontent.com/d/1E32SKKHzvGraVBijNN4J_ztxjN7U-Ey1',
+          url_foto_pintu3: '',
+          url_foto_pintu4: '',
+          iframe_360: '',
           featured: true,
-          badgeColor: "indigo"
-        },
-        {
-          id: "DI-BARU-0185",
-          nomenklatur: "B.CL.4 Cluring",
-          petugas: "SUTRISNO",
-          jabatan: "PEKARYA",
-          di: "Baru",
-          korsda: "Cluring",
-          saluran: "Saluran Sekunder Cluring",
-          jenis: "Type C2 Pintu Plat",
-          lat: -8.4412,
-          lng: 114.2185,
-          h1: 185,
-          h: 135,
-          b: 75,
-          t: "1",
-          k_daun: "Rusak tidak dapat dioperasikan",
-          k_drat: "Rusak tidak dapat dioperasikan",
-          k_rangka: "Beroperasi terdapat kerusakan",
-          ket: "Daun pintu korosi berat & stang macet, diusulkan rehab prioritas",
-          url_foto_petugas: "https://placehold.co/240x280/E11D48/FFFFFF.png?text=SUTRISNO",
-          url_foto_pintu1: "https://lh3.googleusercontent.com/d/10qoLEhK0lWEd-99qrvghT6OOATpFmlxm",
-          url_foto_pintu2: "",
-          url_foto_pintu3: "",
-          url_foto_pintu4: "",
-          iframe_360: "",
-          featured: true,
-          badgeColor: "rose"
+          badgeColor: 'cyan'
         }
       ];
-
-      const state = {
-        assets: [],
-        filteredAssets: [],
-        accounts: [],
-        activeAccountId: 'USR-ADMIN-001',
-        roleAccess: { PPA: true, PEKARYA: true, POB: true },
-        selectedStaffRole: 'PPA',
-        lockNote: 'Fitur penginputan laporan lapangan sedang dikunci sementara oleh Administrator PUPR SDA untuk proses verifikasi & rekapitulasi data bulanan.',
-        gasUrl: DEFAULT_GAS_URL,
-        activeTab: 'overview',
-        selectedAsset: null,
-        hudVisible: true,
-        basemap: 'satellite',
-        statsMinimized: false
-      };
-
-      let map = null;
-      let currentTileLayer = null;
-      let currentRefLayer = null;
-      let markersLayer = null;
-      let userLocationLayer = null;
-      let splashDismissed = false;
 
       const TILE_PROVIDERS = {
         satellite: {
           url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-          refUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
+          refUrl: 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
         },
         orion: {
           url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
@@ -2552,63 +2598,174 @@
         }
       };
 
+      const CHANNEL_STYLE_MAP = {
+        Primer: { color: '#2563EB', glow: '#93C5FD', label: 'Primer' },
+        Sekunder: { color: '#059669', glow: '#6EE7B7', label: 'Sekunder' },
+        Tersier: { color: '#D97706', glow: '#FCD34D', label: 'Tersier' }
+      };
+
+      let state = {
+        assets: [],
+        filteredAssets: [],
+        accounts: [],
+        activeAccountId: 'USR-ADMIN-001',
+        roleAccess: { PPA: true, PEKARYA: true, POB: true },
+        lockNote: 'Portal pengisian laporan sedang ditutup sementara untuk rekapitulasi data oleh Admin PUPR SDA.',
+        gasUrl: DEFAULT_GAS_URL,
+        channelPaths: [],
+        channelLayerVisible: true,
+        globalLabelsVisible: true,
+        drawingChannel: false,
+        draftVertices: [],
+        basemap: 'satellite',
+        activeTab: 'overview',
+        selectedStaffRole: 'PPA',
+        selectedAsset: null,
+        statsMinimized: false,
+        hudVisible: true
+      };
+
+      let map = null;
+      let currentTileLayer = null;
+      let currentRefLayer = null;
+      let markersLayer = null;
+      let channelPathsLayer = null;
+      let draftPathLayer = null;
+      let userLocationLayer = null;
+      let splashDismissed = false;
+
       /* ====================================================================
-         CONVERTERS & MEDIA HELPERS
+         HELPERS: GOOGLE DRIVE LH3, IFRAME SRC & IMAGE FILE UPLOAD
          ==================================================================== */
       function formatDriveToLh3(url) {
-        if (!url) return '';
-        const trimmed = String(url).trim();
-        if (!trimmed) return '';
-        if (trimmed.startsWith('data:image/')) return trimmed;
+        const str = String(url || '').trim();
+        if (!str) return '';
+        if (str.startsWith('data:image/') || str.includes('lh3.googleusercontent.com/d/')) return str;
 
-        const patterns = [
-          /\/file\/d\/([a-zA-Z0-9_-]{15,})/,
-          /[?&]id=([a-zA-Z0-9_-]{15,})/,
-          /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{15,})/,
-          /\/d\/([a-zA-Z0-9_-]{15,})/
-        ];
-        for (const regex of patterns) {
-          const match = trimmed.match(regex);
-          if (match && match[1]) {
-            return `https://lh3.googleusercontent.com/d/${match[1]}`;
-          }
-        }
-        return trimmed;
+        const dMatch = str.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+        if (dMatch && dMatch[1]) return `https://lh3.googleusercontent.com/d/${dMatch[1]}`;
+
+        const idMatch = str.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+        if (idMatch && idMatch[1]) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+
+        return str;
       }
 
-      function extractIframeSrc(input) {
-        if (!input) return '';
-        const trimmed = String(input).trim();
-        if (!trimmed) return '';
-        const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
-        return srcMatch && srcMatch[1] ? srcMatch[1].trim() : trimmed;
+      function extractIframeSrc(raw) {
+        const str = String(raw || '').trim();
+        if (!str) return '';
+        const srcMatch = str.match(/src=["']([^"']+)["']/i);
+        return srcMatch && srcMatch[1] ? srcMatch[1].trim() : str;
       }
 
-      function handleImageFileUpload(fileInput, targetInputId, previewImgId = null) {
-        try {
-          const file = fileInput.files && fileInput.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = function (ev) {
-            const dataUrl = ev.target.result;
-            const targetInput = document.getElementById(targetInputId);
-            if (targetInput) targetInput.value = dataUrl;
-            if (previewImgId) {
-              const prev = document.getElementById(previewImgId);
-              if (prev) prev.src = dataUrl;
-            }
-            showToast(`Gambar "${file.name}" berhasil dimuat`);
-          };
-          reader.readAsDataURL(file);
-        } catch (err) {
-          console.error('Upload preview error:', err);
-        }
+      function handleImageFileUpload(fileInput, targetInputId, previewImgId) {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const dataUrl = String(ev.target.result || '');
+          const targetInp = document.getElementById(targetInputId);
+          if (targetInp) targetInp.value = dataUrl;
+          const prevImg = document.getElementById(previewImgId);
+          if (prevImg && dataUrl) prevImg.src = dataUrl;
+          showToast(`Gambar "${file.name}" siap disimpan`);
+        };
+        reader.readAsDataURL(file);
       }
 
       function syncDrivePreview(inputEl, previewImgId) {
         const converted = formatDriveToLh3(inputEl.value);
         const prev = document.getElementById(previewImgId);
         if (prev && converted) prev.src = converted;
+      }
+
+      function normalizeChannelRecord(raw) {
+        let coordsArr = [];
+        if (Array.isArray(raw.coords)) {
+          coordsArr = raw.coords;
+        } else if (typeof raw.koordinat_json === 'string') {
+          try {
+            coordsArr = JSON.parse(raw.koordinat_json || '[]');
+          } catch (e) {
+            coordsArr = [];
+          }
+        }
+        return {
+          id_saluran: String(raw.id_saluran || raw.id || ('CH-' + Date.now())).trim(),
+          nama_saluran: raw.nama_saluran || raw.nama || 'Saluran Irigasi',
+          jenis_saluran: raw.jenis_saluran || raw.jenis || 'Primer',
+          daerah_irigasi: raw.daerah_irigasi || raw.di || 'Baru',
+          korsda: raw.korsda || 'Bangorejo',
+          id_pegawai: raw.id_pegawai || '',
+          nama_pegawai: raw.nama_pegawai || '',
+          jabatan_pegawai: raw.jabatan_pegawai || '',
+          panjang_meter: Number(raw.panjang_meter || 0),
+          coords: coordsArr
+        };
+      }
+
+      function populateChannelStaffSelects() {
+        const staffAccounts = state.accounts.filter(a => ['PPA', 'PEKARYA', 'POB', 'ADMIN'].includes(a.jabatan));
+        const optionsHtml = `<option value="">-- Pilih Petugas Pengawas Saluran --</option>` +
+          `<option value="__NEW__">+ Tambah Pegawai Baru...</option>` +
+          staffAccounts.map(a => `<option value="${a.id_akun}">${a.nama_lengkap} [${a.jabatan} • ${a.korsda}]</option>`).join('');
+
+        ['draw-channel-staff', 'ch-staff'].forEach(selId => {
+          const el = document.getElementById(selId);
+          if (el) {
+            const currentVal = el.value;
+            el.innerHTML = optionsHtml;
+            if (currentVal && currentVal !== '__NEW__') el.value = currentVal;
+          }
+        });
+
+        const filterEl = document.getElementById('filter-channel-staff');
+        if (filterEl) {
+          const prev = filterEl.value || 'ALL';
+          filterEl.innerHTML = `<option value="ALL">Semua Petugas</option>` +
+            staffAccounts.map(a => `<option value="${a.id_akun}">${a.nama_lengkap} (${a.jabatan})</option>`).join('');
+          filterEl.value = prev;
+        }
+      }
+
+      function toggleNewStaffInline(prefix, val) {
+        const box = document.getElementById(`${prefix}-new-staff-box`);
+        if (!box) return;
+        if (val === '__NEW__') {
+          box.classList.remove('hidden');
+          const inp = document.getElementById(`${prefix}-new-staff-name`);
+          if (inp) inp.focus();
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      async function resolveOrCreateChannelStaff(prefix, korsda) {
+        const selectVal = document.getElementById(`${prefix}-staff`)?.value || '';
+        if (selectVal === '__NEW__') {
+          const rawName = (document.getElementById(`${prefix}-new-staff-name`)?.value || '').trim();
+          const role = document.getElementById(`${prefix}-new-staff-role`)?.value || 'PPA';
+          if (!rawName) return null;
+
+          const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '') || 'petugas';
+          const newAcc = {
+            id_akun: `USR-${role}-${String(Date.now()).slice(-4)}`,
+            username: `${slug}.${String(Date.now()).slice(-2)}`,
+            nama_lengkap: rawName,
+            jabatan: role,
+            korsda: korsda || 'Bangorejo',
+            url_foto_profil: `https://placehold.co/240x280/1E3A8A/FACC15.png?text=${encodeURIComponent(rawName.split(' ')[0] || 'USR')}`
+          };
+          state.accounts.push(newAcc);
+          saveState();
+          populateChannelStaffSelects();
+          toggleNewStaffInline(prefix, '');
+          const nameEl = document.getElementById(`${prefix}-new-staff-name`);
+          if (nameEl) nameEl.value = '';
+          await postToGas({ action: 'create_account', account: newAcc });
+          return newAcc;
+        }
+        return state.accounts.find(a => a.id_akun === selectVal) || null;
       }
 
       /* ====================================================================
@@ -2633,9 +2790,14 @@
 
           const savedNote = localStorage.getItem(STORAGE_KEYS.LOCK_NOTE);
           if (savedNote) state.lockNote = savedNote;
+
+          const savedChannels = localStorage.getItem(STORAGE_KEYS.CHANNELS);
+          const rawChannels = savedChannels ? JSON.parse(savedChannels) : [...INITIAL_CHANNEL_PATHS];
+          state.channelPaths = rawChannels.map(normalizeChannelRecord);
         } catch (err) {
           state.assets = [...INITIAL_IRRIGATION_DATA];
           state.accounts = [...INITIAL_ACCOUNTS];
+          state.channelPaths = INITIAL_CHANNEL_PATHS.map(normalizeChannelRecord);
           state.gasUrl = DEFAULT_GAS_URL;
         }
         state.filteredAssets = [...state.assets];
@@ -2649,6 +2811,7 @@
           localStorage.setItem(STORAGE_KEYS.ACCESS, JSON.stringify(state.roleAccess));
           localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
           localStorage.setItem(STORAGE_KEYS.LOCK_NOTE, state.lockNote);
+          localStorage.setItem(STORAGE_KEYS.CHANNELS, JSON.stringify(state.channelPaths));
         } catch (err) {
           console.warn('LocalStorage error:', err);
         }
@@ -2661,7 +2824,7 @@
           await fetch(endpoint, {
             method: 'POST',
             mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
         } catch (err) {
@@ -2697,6 +2860,19 @@
                 korsda: a.korsda || 'Bangorejo',
                 url_foto_profil: formatDriveToLh3(a.url_foto_profil || '')
               }));
+            }
+
+            if (Array.isArray(data.channels) && data.channels.length > 0) {
+              const remoteChannels = data.channels.map(normalizeChannelRecord).filter(c => c.coords.length >= 2);
+              if (remoteChannels.length > 0) {
+                const mergedChannels = [...state.channelPaths];
+                remoteChannels.forEach(rc => {
+                  const pos = mergedChannels.findIndex(m => m.id_saluran === rc.id_saluran);
+                  if (pos >= 0) mergedChannels[pos] = rc;
+                  else mergedChannels.unshift(rc);
+                });
+                state.channelPaths = mergedChannels;
+              }
             }
 
             const remoteRecords = [];
@@ -2752,6 +2928,8 @@
             }
 
             saveState();
+            populateChannelStaffSelects();
+            renderChannelPaths();
             applyMapFilters();
             updateDashboardKPIs();
             updateHudAccessSummary();
@@ -2762,8 +2940,8 @@
 
             if (labelEl) labelEl.textContent = 'GAS Live';
             if (dotEl) dotEl.style.backgroundColor = '#0284C7';
-            if (testEl) testEl.textContent = `Terhubung ke GAS (${listBaru.length + listPoro.length} baris sheet). Sinkronisasi berhasil.`;
-            if (!silent) showToast('Data & pengaturan GAS berhasil disinkronkan!');
+            if (testEl) testEl.textContent = `Terhubung ke GAS (${listBaru.length + listPoro.length} pintu, ${state.channelPaths.length} path saluran). Sinkronisasi berhasil.`;
+            if (!silent) showToast('Data pintu, akun & path saluran GAS berhasil disinkronkan!');
           }
         } catch (err) {
           if (labelEl) labelEl.textContent = 'GAS Ready';
@@ -2931,12 +3109,20 @@
           setBasemap('satellite');
 
           markersLayer = L.layerGroup().addTo(map);
+          channelPathsLayer = L.layerGroup().addTo(map);
+          draftPathLayer = L.layerGroup().addTo(map);
           userLocationLayer = L.layerGroup().addTo(map);
+
+          map.on('click', function (e) {
+            if (!state.drawingChannel) return;
+            addDraftVertex(e.latlng.lat, e.latlng.lng);
+          });
 
           map.on('move zoom moveend zoomend resize', () => {
             renderBezierConnections();
           });
 
+          renderChannelPaths();
           renderMapMarkers();
         } catch (err) {
           console.error('Map init error:', err);
@@ -3029,7 +3215,9 @@
             ? 'icon-3d-rose'
             : (severity === 'SEDANG' ? 'icon-3d-amber' : (item.badgeColor ? `icon-3d-${item.badgeColor}` : 'icon-3d-blue'));
 
-          const markerHtml = item.featured
+          const showLabelCard = state.globalLabelsVisible && Boolean(item.featured);
+
+          const markerHtml = showLabelCard
             ? `
               <div class="orion-marker-wrap">
                 <div class="orion-marker-card">
@@ -3049,8 +3237,8 @@
           const customIcon = L.divIcon({
             className: 'custom-orion-div-icon',
             html: markerHtml,
-            iconSize: item.featured ? [180, 56] : [14, 14],
-            iconAnchor: item.featured ? [90, 52] : [7, 7]
+            iconSize: showLabelCard ? [180, 56] : [14, 14],
+            iconAnchor: showLabelCard ? [90, 52] : [7, 7]
           });
 
           const marker = L.marker([item.lat, item.lng], { icon: customIcon });
@@ -3104,69 +3292,654 @@
       }
 
       /* ====================================================================
-         DETAIL DRAWER & 360 VIEWER
+         PATH LINE SALURAN IRIGASI (DRAW, IMPORT KML/GEOJSON, LAYER & GAS)
+         ==================================================================== */
+      function computePathLengthMeters(coords) {
+        if (!Array.isArray(coords) || coords.length < 2) return 0;
+        let total = 0;
+        for (let i = 1; i < coords.length; i++) {
+          const a = L.latLng(coords[i - 1][0], coords[i - 1][1]);
+          const b = L.latLng(coords[i][0], coords[i][1]);
+          total += map ? map.distance(a, b) : a.distanceTo(b);
+        }
+        return total;
+      }
+
+      function formatLengthMetric(meters) {
+        if (!meters || meters <= 0) return '0.0 m';
+        if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km (${Math.round(meters).toLocaleString('id-ID')} m)`;
+        return `${meters.toFixed(1)} m`;
+      }
+
+      function updateChannelBadge() {
+        const badge = document.getElementById('channel-layer-badge');
+        if (badge) badge.textContent = String(state.channelPaths.length);
+      }
+
+      function renderChannelPaths() {
+        updateChannelBadge();
+        if (!channelPathsLayer) return;
+        channelPathsLayer.clearLayers();
+        if (!state.channelLayerVisible) return;
+
+        state.channelPaths.forEach(ch => {
+          if (!Array.isArray(ch.coords) || ch.coords.length < 2) return;
+          const jenis = ch.jenis_saluran || 'Primer';
+          const nama = ch.nama_saluran || 'Saluran Irigasi';
+          const di = ch.daerah_irigasi || 'Baru';
+          const styleCfg = CHANNEL_STYLE_MAP[jenis] || CHANNEL_STYLE_MAP.Primer;
+          const meters = ch.panjang_meter > 0 ? ch.panjang_meter : computePathLengthMeters(ch.coords);
+          const lengthStr = formatLengthMetric(meters);
+          const staffBadge = ch.nama_pegawai
+            ? `<div style="margin-top:4px;padding:4px 8px;border-radius:8px;background:#EEF2FF;color:#312E81;font-size:11px;font-weight:700;">Petugas: ${ch.nama_pegawai} (${ch.jabatan_pegawai || 'PPA'})</div>`
+            : `<div style="margin-top:4px;font-size:10px;color:#64748B;font-style:italic;">Belum ada petugas ditugaskan</div>`;
+
+          // Outer glow/casing polyline
+          const casing = L.polyline(ch.coords, {
+            color: styleCfg.glow,
+            weight: 8,
+            opacity: 0.35,
+            lineCap: 'round',
+            lineJoin: 'round'
+          });
+
+          // Main channel line
+          const line = L.polyline(ch.coords, {
+            color: styleCfg.color,
+            weight: 4,
+            opacity: 0.92,
+            lineCap: 'round',
+            lineJoin: 'round'
+          });
+
+          const popupHtml = `
+            <div class="space-y-1.5" style="min-width: 215px;">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color: ${styleCfg.color};">Saluran ${styleCfg.label} • D.I. ${di}</div>
+              <div class="text-xs font-extrabold text-slate-900">${nama}</div>
+              <div class="text-[11px] text-slate-600 font-semibold">Korsda ${ch.korsda} • ${ch.coords.length} titik</div>
+              ${staffBadge}
+              <div class="text-[11px] font-mono font-bold text-slate-800 bg-slate-100 px-2 py-1 rounded-lg" style="margin-top:4px;">Panjang: ${lengthStr}</div>
+              <div style="display:flex;gap:6px;margin-top:6px;">
+                <button type="button" onclick="window.SISDA_APP.editChannelPath('${ch.id_saluran}')" style="flex:1;padding:4px 8px;border-radius:8px;border:none;background:#EEF2FF;color:#4338CA;font-size:11px;font-weight:700;cursor:pointer;">Edit / Tugaskan</button>
+                <button type="button" onclick="window.SISDA_APP.deleteChannelPath('${ch.id_saluran}')" style="padding:4px 10px;border-radius:8px;border:none;background:#FFE4E6;color:#BE123C;font-size:11px;font-weight:700;cursor:pointer;">Hapus</button>
+              </div>
+            </div>
+          `;
+
+          line.bindPopup(popupHtml);
+          casing.bindPopup(popupHtml);
+          channelPathsLayer.addLayer(casing);
+          channelPathsLayer.addLayer(line);
+        });
+      }
+
+      function toggleChannelPathsVisibility() {
+        state.channelLayerVisible = !state.channelLayerVisible;
+        const icon = document.getElementById('channel-layer-icon');
+        if (icon) {
+          icon.setAttribute('data-lucide', state.channelLayerVisible ? 'git-commit-horizontal' : 'eye-off');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+        renderChannelPaths();
+        showToast(state.channelLayerVisible ? 'Layer path saluran ditampilkan' : 'Layer path saluran disembunyikan');
+      }
+
+      function startDrawingChannelPath() {
+        if (state.activeTab !== 'overview') switchTab('overview');
+        closeDetailDrawer();
+        populateChannelStaffSelects();
+        state.drawingChannel = true;
+        state.draftVertices = [];
+        if (map && map.getContainer()) {
+          map.getContainer().style.cursor = 'crosshair';
+        }
+        const hud = document.getElementById('channel-draw-hud');
+        if (hud) {
+          hud.classList.remove('panel-hidden');
+          hud.classList.add('panel-visible');
+        }
+        renderDraftPath();
+        showToast('Mode Gambar Path Saluran aktif — klik titik trase pada peta');
+      }
+
+      function addDraftVertex(lat, lng) {
+        state.draftVertices.push([Number(lat.toFixed(6)), Number(lng.toFixed(6))]);
+        renderDraftPath();
+      }
+
+      function removeDraftVertexAt(index) {
+        state.draftVertices.splice(index, 1);
+        renderDraftPath();
+      }
+
+      function undoChannelVertex() {
+        if (state.draftVertices.length === 0) return;
+        state.draftVertices.pop();
+        renderDraftPath();
+      }
+
+      function clearDrawingVertices() {
+        state.draftVertices = [];
+        renderDraftPath();
+      }
+
+      function cancelDrawingChannelPath() {
+        state.drawingChannel = false;
+        state.draftVertices = [];
+        if (map && map.getContainer()) {
+          map.getContainer().style.cursor = '';
+        }
+        if (draftPathLayer) draftPathLayer.clearLayers();
+        const hud = document.getElementById('channel-draw-hud');
+        if (hud) {
+          hud.classList.remove('panel-visible');
+          hud.classList.add('panel-hidden');
+        }
+      }
+
+      function renderDraftPath() {
+        if (!draftPathLayer) return;
+        draftPathLayer.clearLayers();
+
+        const countEl = document.getElementById('draw-point-count');
+        const lenEl = document.getElementById('draw-length-display');
+        if (countEl) countEl.textContent = String(state.draftVertices.length);
+        if (lenEl) lenEl.textContent = formatLengthMetric(computePathLengthMeters(state.draftVertices));
+
+        if (state.draftVertices.length >= 2) {
+          L.polyline(state.draftVertices, {
+            color: '#FACC15',
+            weight: 4,
+            dashArray: '8 6',
+            opacity: 0.95
+          }).addTo(draftPathLayer);
+        }
+
+        state.draftVertices.forEach((pt, idx) => {
+          const vertexIcon = L.divIcon({
+            className: 'channel-vertex-icon',
+            html: `<div class="channel-vertex-dot" title="Titik ${idx + 1} (klik untuk hapus)"></div>`,
+            iconSize: [12, 12],
+            iconAnchor: [6, 6]
+          });
+          const marker = L.marker(pt, { icon: vertexIcon });
+          marker.on('click', function (ev) {
+            L.DomEvent.stopPropagation(ev);
+            removeDraftVertexAt(idx);
+          });
+          draftPathLayer.addLayer(marker);
+        });
+      }
+
+      async function saveDrawnChannelPath() {
+        if (state.draftVertices.length < 2) {
+          showToast('Klik minimal 2 titik pada peta untuk membentuk path saluran');
+          return;
+        }
+        const nama = (document.getElementById('draw-channel-name')?.value || '').trim() || `Trase Saluran (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+        const jenis = document.getElementById('draw-channel-tier')?.value || 'Primer';
+        const di = document.getElementById('draw-channel-di')?.value || 'Baru';
+        const korsda = document.getElementById('draw-channel-korsda')?.value || 'Bangorejo';
+        const staffObj = await resolveOrCreateChannelStaff('draw-channel', korsda);
+        const meters = Number(computePathLengthMeters(state.draftVertices).toFixed(2));
+
+        const newChannel = {
+          id_saluran: `CH-${di.toUpperCase()}-${Date.now().toString().slice(-5)}`,
+          nama_saluran: nama,
+          jenis_saluran: jenis,
+          daerah_irigasi: di,
+          korsda: korsda,
+          id_pegawai: staffObj ? staffObj.id_akun : '',
+          nama_pegawai: staffObj ? staffObj.nama_lengkap : '',
+          jabatan_pegawai: staffObj ? staffObj.jabatan : '',
+          panjang_meter: meters,
+          jumlah_titik: state.draftVertices.length,
+          koordinat_json: JSON.stringify(state.draftVertices),
+          coords: [...state.draftVertices]
+        };
+
+        state.channelPaths.unshift(newChannel);
+        saveState();
+        renderChannelPaths();
+        cancelDrawingChannelPath();
+        const nameInp = document.getElementById('draw-channel-name');
+        if (nameInp) nameInp.value = '';
+
+        showToast(`Path "${newChannel.nama_saluran}" (${formatLengthMetric(meters)}) disimpan!`);
+        await postToGas({ action: 'save_channel_path', channel: newChannel });
+      }
+
+      async function saveChannelFromForm(e) {
+        e.preventDefault();
+        const editId = (document.getElementById('ch-edit-id')?.value || '').trim();
+        const nama = document.getElementById('ch-nama').value.trim();
+        const jenis = document.getElementById('ch-jenis').value;
+        const di = document.getElementById('ch-di').value;
+        const korsda = document.getElementById('ch-korsda').value;
+        const staffObj = await resolveOrCreateChannelStaff('ch', korsda);
+        const rawLines = document.getElementById('ch-coords').value.split(/\r?\n/);
+
+        const coords = [];
+        rawLines.forEach(line => {
+          const cleaned = line.trim();
+          if (!cleaned) return;
+          const parts = cleaned.split(/[\s,;]+/).map(Number);
+          if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            coords.push([parts[0], parts[1]]);
+          }
+        });
+
+        if (coords.length < 2) {
+          showToast('Masukkan minimal 2 baris koordinat lat, lng yang valid');
+          return;
+        }
+
+        const meters = Number(computePathLengthMeters(coords).toFixed(2));
+        const channelRecord = {
+          id_saluran: editId || `CH-${di.toUpperCase()}-${Date.now().toString().slice(-5)}`,
+          nama_saluran: nama,
+          jenis_saluran: jenis,
+          daerah_irigasi: di,
+          korsda: korsda,
+          id_pegawai: staffObj ? staffObj.id_akun : '',
+          nama_pegawai: staffObj ? staffObj.nama_lengkap : '',
+          jabatan_pegawai: staffObj ? staffObj.jabatan : '',
+          panjang_meter: meters,
+          jumlah_titik: coords.length,
+          koordinat_json: JSON.stringify(coords),
+          coords: coords
+        };
+
+        const existingIdx = state.channelPaths.findIndex(c => c.id_saluran === channelRecord.id_saluran);
+        if (existingIdx >= 0) {
+          state.channelPaths[existingIdx] = channelRecord;
+          showToast(`Path saluran "${nama}" berhasil diperbarui!`);
+        } else {
+          state.channelPaths.unshift(channelRecord);
+          showToast(`Path saluran "${nama}" berhasil ditambahkan!`);
+        }
+
+        saveState();
+        renderChannelPaths();
+        renderChannelManagerList();
+        resetChannelForm();
+        await postToGas({ action: 'save_channel_path', channel: channelRecord });
+      }
+
+      function editChannelPath(channelId) {
+        const ch = state.channelPaths.find(c => c.id_saluran === channelId);
+        if (!ch) return;
+        if (map) map.closePopup();
+        openChannelManagerModal();
+        document.getElementById('ch-edit-id').value = ch.id_saluran;
+        document.getElementById('ch-nama').value = ch.nama_saluran;
+        document.getElementById('ch-jenis').value = ch.jenis_saluran || 'Primer';
+        document.getElementById('ch-di').value = ch.daerah_irigasi || 'Baru';
+        document.getElementById('ch-korsda').value = ch.korsda || 'Bangorejo';
+        const staffSel = document.getElementById('ch-staff');
+        if (staffSel) staffSel.value = ch.id_pegawai || '';
+        document.getElementById('ch-coords').value = ch.coords.map(p => `${p[0]}, ${p[1]}`).join('\n');
+        document.getElementById('ch-form-title').textContent = `Edit Trase & Petugas: ${ch.nama_saluran}`;
+        document.getElementById('btn-submit-channel').textContent = 'Simpan Perubahan Path';
+        document.getElementById('btn-cancel-edit-ch').classList.remove('hidden');
+      }
+
+      function resetChannelForm() {
+        const form = document.getElementById('channel-coord-form');
+        if (form) form.reset();
+        const editInput = document.getElementById('ch-edit-id');
+        if (editInput) editInput.value = '';
+        const titleEl = document.getElementById('ch-form-title');
+        if (titleEl) titleEl.textContent = 'Tambah / Input Koordinat Trase & Penugasan Petugas';
+        const submitBtn = document.getElementById('btn-submit-channel');
+        if (submitBtn) submitBtn.textContent = 'Simpan Path & Penugasan';
+        const cancelBtn = document.getElementById('btn-cancel-edit-ch');
+        if (cancelBtn) cancelBtn.classList.add('hidden');
+      }
+
+      async function deleteChannelPath(channelId) {
+        state.channelPaths = state.channelPaths.filter(c => c.id_saluran !== channelId);
+        saveState();
+        renderChannelPaths();
+        renderChannelManagerList();
+        if (map) map.closePopup();
+        showToast('Path saluran dihapus');
+        await postToGas({ action: 'delete_channel_path', id_saluran: channelId });
+      }
+
+      function handleChannelFileImport(fileInput) {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (ev) {
+          try {
+            const text = String(ev.target.result || '');
+            const imported = parseChannelGeoText(text, file.name);
+            if (!imported.length) {
+              showToast('Tidak ditemukan koordinat garis/path pada file tersebut');
+              return;
+            }
+            imported.forEach(item => state.channelPaths.unshift(item));
+            saveState();
+            renderChannelPaths();
+            renderChannelManagerList();
+            showToast(`Berhasil mengimpor ${imported.length} path saluran dari ${file.name}`);
+            for (const item of imported) {
+              await postToGas({ action: 'save_channel_path', channel: item });
+            }
+          } catch (err) {
+            console.error('Import error:', err);
+            showToast('Gagal membaca format file trase');
+          } finally {
+            fileInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function parseChannelGeoText(text, fileName) {
+        const results = [];
+        const baseName = fileName.replace(/\.[^/.]+$/, '');
+
+        // Try GeoJSON
+        if (text.trim().startsWith('{')) {
+          const geo = JSON.parse(text);
+          const features = geo.type === 'FeatureCollection' ? (geo.features || []) : (geo.type === 'Feature' ? [geo] : [{ geometry: geo, properties: {} }]);
+          features.forEach((f, idx) => {
+            const geom = f.geometry;
+            if (!geom) return;
+            const lines = geom.type === 'LineString' ? [geom.coordinates] : (geom.type === 'MultiLineString' ? geom.coordinates : []);
+            lines.forEach((lineCoords, lIdx) => {
+              const latLngs = lineCoords.map(c => [Number(c[1]), Number(c[0])]).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+              if (latLngs.length >= 2) {
+                const meters = Number(computePathLengthMeters(latLngs).toFixed(2));
+                results.push({
+                  id_saluran: `CH-IMP-${Date.now().toString().slice(-4)}-${idx}${lIdx}`,
+                  nama_saluran: (f.properties && (f.properties.name || f.properties.nama)) || `${baseName} #${idx + 1}`,
+                  jenis_saluran: 'Primer',
+                  daerah_irigasi: 'Baru',
+                  korsda: 'Bangorejo',
+                  id_pegawai: '',
+                  nama_pegawai: '',
+                  jabatan_pegawai: '',
+                  panjang_meter: meters,
+                  jumlah_titik: latLngs.length,
+                  koordinat_json: JSON.stringify(latLngs),
+                  coords: latLngs
+                });
+              }
+            });
+          });
+          return results;
+        }
+
+        // Try KML / GPX XML
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(text, 'text/xml');
+        const placemarks = Array.from(xml.querySelectorAll('Placemark'));
+
+        if (placemarks.length > 0) {
+          placemarks.forEach((pm, idx) => {
+            const nameEl = pm.querySelector('name');
+            const coordEl = pm.querySelector('LineString coordinates');
+            if (!coordEl) return;
+            const pts = coordEl.textContent.trim().split(/\s+/).map(token => {
+              const [lngStr, latStr] = token.split(',');
+              return [parseFloat(latStr), parseFloat(lngStr)];
+            }).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+            if (pts.length >= 2) {
+              const meters = Number(computePathLengthMeters(pts).toFixed(2));
+              results.push({
+                id_saluran: `CH-KML-${Date.now().toString().slice(-4)}-${idx}`,
+                nama_saluran: (nameEl && nameEl.textContent.trim()) || `${baseName} #${idx + 1}`,
+                jenis_saluran: 'Primer',
+                daerah_irigasi: 'Baru',
+                korsda: 'Bangorejo',
+                id_pegawai: '',
+                nama_pegawai: '',
+                jabatan_pegawai: '',
+                panjang_meter: meters,
+                jumlah_titik: pts.length,
+                koordinat_json: JSON.stringify(pts),
+                coords: pts
+              });
+            }
+          });
+        }
+
+        // GPX fallback (<trkpt> / <rtept>)
+        if (results.length === 0) {
+          const trkPts = Array.from(xml.querySelectorAll('trkpt, rtept')).map(el => [
+            parseFloat(el.getAttribute('lat')),
+            parseFloat(el.getAttribute('lon'))
+          ]).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+          if (trkPts.length >= 2) {
+            const meters = Number(computePathLengthMeters(trkPts).toFixed(2));
+            results.push({
+              id_saluran: `CH-GPX-${Date.now().toString().slice(-4)}`,
+              nama_saluran: baseName,
+              jenis_saluran: 'Primer',
+              daerah_irigasi: 'Baru',
+              korsda: 'Bangorejo',
+              id_pegawai: '',
+              nama_pegawai: '',
+              jabatan_pegawai: '',
+              panjang_meter: meters,
+              jumlah_titik: trkPts.length,
+              koordinat_json: JSON.stringify(trkPts),
+              coords: trkPts
+            });
+          }
+        }
+
+        return results;
+      }
+
+      function openChannelManagerModal() {
+        populateChannelStaffSelects();
+        renderChannelManagerList();
+        const modal = document.getElementById('channel-modal');
+        if (modal) {
+          modal.classList.remove('panel-hidden');
+          modal.classList.add('panel-visible');
+        }
+      }
+
+      function closeChannelManagerModal() {
+        resetChannelForm();
+        const modal = document.getElementById('channel-modal');
+        if (!modal) return;
+        modal.classList.remove('panel-visible');
+        modal.classList.add('panel-hidden');
+      }
+
+      function renderChannelManagerList() {
+        const countEl = document.getElementById('channel-list-count');
+        const listEl = document.getElementById('channel-paths-list');
+        const staffFilter = document.getElementById('filter-channel-staff')?.value || 'ALL';
+
+        const visibleChannels = state.channelPaths.filter(ch => {
+          return staffFilter === 'ALL' || ch.id_pegawai === staffFilter;
+        });
+
+        if (countEl) countEl.textContent = String(visibleChannels.length);
+        if (!listEl) return;
+
+        if (visibleChannels.length === 0) {
+          listEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-xs text-slate-500 text-center">Belum ada path saluran untuk kriteria ini. Gunakan tombol "Path Saluran" di peta atau import file KML/GeoJSON.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = visibleChannels.map(ch => {
+          const jenis = ch.jenis_saluran || 'Primer';
+          const nama = ch.nama_saluran || 'Saluran Irigasi';
+          const di = ch.daerah_irigasi || 'Baru';
+          const styleCfg = CHANNEL_STYLE_MAP[jenis] || CHANNEL_STYLE_MAP.Primer;
+          const meters = ch.panjang_meter > 0 ? ch.panjang_meter : computePathLengthMeters(ch.coords);
+          const lenStr = formatLengthMetric(meters);
+          const staffTag = ch.nama_pegawai
+            ? `<span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold">${ch.nama_pegawai} (${ch.jabatan_pegawai || 'PPA'})</span>`
+            : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-semibold">Belum ditugaskan</span>`;
+
+          return `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${styleCfg.color};"></span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${nama}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${staffTag}
+                  <span class="text-[11px] text-slate-500 font-mono">Saluran ${styleCfg.label} • D.I. ${di} • ${lenStr}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="window.SISDA_APP.focusChannelPath('${ch.id_saluran}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold cursor-pointer border-none">Fokus</button>
+                <button type="button" onclick="window.SISDA_APP.editChannelPath('${ch.id_saluran}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold cursor-pointer border-none">Edit</button>
+                <button type="button" onclick="window.SISDA_APP.deleteChannelPath('${ch.id_saluran}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer border-none">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function focusChannelPath(channelId) {
+        const ch = state.channelPaths.find(c => c.id_saluran === channelId);
+        if (!ch || !Array.isArray(ch.coords) || ch.coords.length === 0 || !map) return;
+        closeChannelManagerModal();
+        switchTab('overview');
+        const bounds = L.latLngBounds(ch.coords);
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+      }
+
+      /* ====================================================================
+         DETAIL DRAWER & 360° VIEWER
          ==================================================================== */
       function openDetailDrawer(item) {
+        if (!item) return;
         state.selectedAsset = item;
         const drawer = document.getElementById('detail-drawer');
         if (!drawer) return;
 
-        document.getElementById('detail-id').textContent = item.id;
-        document.getElementById('detail-di-badge').textContent = `D.I. ${item.di}`;
-        document.getElementById('detail-nomenklatur').textContent = item.nomenklatur;
-        document.getElementById('detail-saluran').textContent = item.saluran;
-        document.getElementById('detail-petugas').textContent = item.petugas;
-        document.getElementById('detail-jabatan').textContent = item.jabatan;
-        document.getElementById('detail-korsda').textContent = `Korsda ${item.korsda}`;
-        document.getElementById('detail-coords').textContent = `${Number(item.lat).toFixed(5)}, ${Number(item.lng).toFixed(5)}`;
-        document.getElementById('detail-jenis').textContent = item.jenis;
-        document.getElementById('detail-h1').textContent = item.h1;
-        document.getElementById('detail-h').textContent = item.h;
-        document.getElementById('detail-b').textContent = item.b;
-        document.getElementById('detail-t').textContent = item.t;
+        document.getElementById('detail-id').textContent = item.id || '-';
+        document.getElementById('detail-di-badge').textContent = `D.I. ${item.di || 'Baru'}`;
+        document.getElementById('detail-nomenklatur').textContent = item.nomenklatur || 'Bangunan Irigasi';
+        document.getElementById('detail-jabatan').textContent = item.jabatan || 'PPA';
+        document.getElementById('detail-petugas').textContent = item.petugas || '-';
+        document.getElementById('detail-korsda').textContent = `Korsda ${item.korsda || '-'}`;
+        document.getElementById('detail-coords').textContent = `${Number(item.lat).toFixed(4)}, ${Number(item.lng).toFixed(4)}`;
+        document.getElementById('detail-saluran').textContent = item.saluran || '-';
+        document.getElementById('detail-jenis').textContent = item.jenis || '-';
+        document.getElementById('detail-h1').textContent = item.h1 ?? '-';
+        document.getElementById('detail-h').textContent = item.h ?? '-';
+        document.getElementById('detail-b').textContent = item.b ?? '-';
+        document.getElementById('detail-t').textContent = item.t ?? '-';
         document.getElementById('detail-ket').textContent = item.ket || 'Tidak ada catatan tambahan.';
 
-        const staffPhotoEl = document.getElementById('detail-staff-photo');
-        const initials = encodeURIComponent((item.petugas || 'PUPR').split(' ')[0]);
-        staffPhotoEl.src = formatDriveToLh3(item.url_foto_petugas || '') || `https://placehold.co/240x280/1E3A8A/FACC15.png?text=${initials}`;
+        const staffImg = document.getElementById('detail-staff-photo');
+        if (staffImg) {
+          staffImg.src = formatDriveToLh3(item.url_foto_petugas) || 'https://placehold.co/240x280/1E3A8A/FACC15.png?text=PUPR';
+        }
 
-        const rawPhotos = [
+        const photos = [
           item.url_foto_pintu1,
           item.url_foto_pintu2,
           item.url_foto_pintu3,
           item.url_foto_pintu4
-        ].map(u => formatDriveToLh3(u)).filter(Boolean);
+        ].map(formatDriveToLh3).filter(Boolean);
 
-        const fallbackGateImg = 'https://placehold.co/800x450/1E3A8A/FACC15?text=Dokumentasi+Pintu+Air+PUPR+SDA';
-        document.getElementById('detail-photo').src = rawPhotos[0] || fallbackGateImg;
+        const mainPhoto = document.getElementById('detail-photo');
+        if (mainPhoto) {
+          mainPhoto.src = photos[0] || 'https://placehold.co/800x450/1E3A8A/FACC15?text=Dokumentasi+Pintu+Air+PUPR+SDA';
+        }
 
-        const thumbsContainer = document.getElementById('detail-photo-thumbs');
-        if (rawPhotos.length > 1) {
-          thumbsContainer.classList.remove('hidden');
-          thumbsContainer.innerHTML = rawPhotos.map((src, idx) => `
-            <button type="button" onclick="window.SISDA_APP.setDetailMainPhoto('${src.replace(/'/g, "\\'")}')" class="relative rounded-xl overflow-hidden aspect-video border-2 ${idx === 0 ? 'border-indigo-600' : 'border-transparent'} cursor-pointer bg-slate-100 p-0">
-              <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover" onerror="this.src='${fallbackGateImg}'" />
+        const thumbsEl = document.getElementById('detail-photo-thumbs');
+        if (thumbsEl) {
+          thumbsEl.innerHTML = photos.map((src, idx) => `
+            <button type="button" onclick="window.SISDA_APP.setDetailMainPhoto('${src}')" class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 p-0 cursor-pointer aspect-video">
+              <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
             </button>
           `).join('');
-        } else {
-          thumbsContainer.classList.add('hidden');
-          thumbsContainer.innerHTML = '';
         }
 
         const btn360 = document.getElementById('btn-open-360');
         const iframeSrc = extractIframeSrc(item.iframe_360 || '');
-        if (iframeSrc && iframeSrc.length > 8) {
-          btn360.classList.remove('hidden');
-        } else {
-          btn360.classList.add('hidden');
+        if (btn360) {
+          if (iframeSrc && iframeSrc.length > 8) {
+            btn360.classList.remove('hidden');
+          } else {
+            btn360.classList.add('hidden');
+          }
         }
 
         applyConditionBadge('detail-k-daun', item.k_daun);
         applyConditionBadge('detail-k-drat', item.k_drat);
         applyConditionBadge('detail-k-rangka', item.k_rangka);
 
+        const labelToggle = document.getElementById('detail-toggle-label');
+        const labelStatus = document.getElementById('detail-label-status');
+        const isLabelOn = Boolean(item.featured);
+        if (labelToggle) labelToggle.checked = isLabelOn;
+        if (labelStatus) {
+          labelStatus.textContent = isLabelOn
+            ? 'Kartu label nama sedang ditampilkan di peta'
+            : 'Disembunyikan (hanya tampil sebagai titik pin)';
+        }
+
         drawer.classList.remove('panel-hidden');
         drawer.classList.add('panel-visible');
+      }
+
+      function toggleAssetLabel(isVisible) {
+        if (!state.selectedAsset) return;
+        state.selectedAsset.featured = Boolean(isVisible);
+        const idx = state.assets.findIndex(a => a.id === state.selectedAsset.id);
+        if (idx >= 0) state.assets[idx].featured = Boolean(isVisible);
+
+        if (isVisible && !state.globalLabelsVisible) {
+          state.globalLabelsVisible = true;
+          updateGlobalLabelButtonUI();
+        }
+
+        const labelStatus = document.getElementById('detail-label-status');
+        if (labelStatus) {
+          labelStatus.textContent = isVisible
+            ? 'Kartu label nama sedang ditampilkan di peta'
+            : 'Disembunyikan (hanya tampil sebagai titik pin)';
+        }
+
+        saveState();
+        renderMapMarkers();
+        showToast(isVisible
+          ? `Label "${state.selectedAsset.nomenklatur}" ditampilkan di peta`
+          : `Label "${state.selectedAsset.nomenklatur}" disembunyikan`);
+      }
+
+      function updateGlobalLabelButtonUI() {
+        const btn = document.getElementById('btn-toggle-global-labels');
+        const icon = document.getElementById('global-label-icon');
+        if (btn) {
+          if (state.globalLabelsVisible) {
+            btn.classList.remove('bg-slate-100', 'text-slate-500', 'border-slate-200');
+            btn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+          } else {
+            btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            btn.classList.add('bg-slate-100', 'text-slate-500', 'border-slate-200');
+          }
+        }
+        if (icon) {
+          icon.setAttribute('data-lucide', state.globalLabelsVisible ? 'tag' : 'eye-off');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+      }
+
+      function toggleGlobalMarkerLabels() {
+        state.globalLabelsVisible = !state.globalLabelsVisible;
+        updateGlobalLabelButtonUI();
+        renderMapMarkers();
+        showToast(state.globalLabelsVisible
+          ? 'Semua label titik bangunan ditampilkan'
+          : 'Semua label titik disembunyikan (mode titik ringkas)');
       }
 
       function setDetailMainPhoto(src) {
@@ -4041,6 +4814,7 @@
         try {
           if (typeof lucide !== 'undefined') lucide.createIcons();
           loadState();
+          populateChannelStaffSelects();
           initEarthSplash();
           initMap();
           updateDashboardKPIs();
@@ -4076,7 +4850,25 @@
         setBasemap,
         locateUserGPS,
         resetMapCamera,
+        startDrawingChannelPath,
+        undoChannelVertex,
+        clearDrawingVertices,
+        cancelDrawingChannelPath,
+        saveDrawnChannelPath,
+        saveChannelFromForm,
+        editChannelPath,
+        resetChannelForm,
+        deleteChannelPath,
+        handleChannelFileImport,
+        toggleChannelPathsVisibility,
+        openChannelManagerModal,
+        closeChannelManagerModal,
+        renderChannelManagerList,
+        focusChannelPath,
+        toggleNewStaffInline,
         openDetailDrawer,
+        toggleAssetLabel,
+        toggleGlobalMarkerLabels,
         setDetailMainPhoto,
         closeDetailDrawer,
         flyToCurrentAsset,
