@@ -1,6 +1,8 @@
 /**
  * ============================================================================
  * SISDA PUPR — ADMIN MODULE
+ * Panel admin, role access toggle, accounts table, CRUD table, data table,
+ * CSV export, KPI update, active account HUD.
  * ============================================================================
  */
 
@@ -192,7 +194,7 @@ window.SISDA_ADMIN = (function () {
   // TOGGLE LABEL FEATURED
   // ═════════════════════════════════════════════════════════
 
-    function toggleAssetFeatured(index, isFeatured) {
+  function toggleAssetFeatured(index, isFeatured) {
     if (!S.assets[index]) return;
     S.assets[index].featured = isFeatured;
     
@@ -208,6 +210,13 @@ window.SISDA_ADMIN = (function () {
     ST.save();
     MAP.renderMarkers();
     UI.showToast(`Label "${S.assets[index].nomenklatur}" ${isFeatured ? 'ditampilkan' : 'disembunyikan'}`);
+  }
+
+  async function saveLabelSettingsToGas() {
+    UI.showToast('Menyinkronkan pengaturan label ke GAS...');
+    // Simpan lokal (karena backend GAS mungkin belum punya endpoint khusus)
+    save();
+    UI.showToast('Pengaturan label berhasil disimpan secara lokal.');
   }
 
   // ═════════════════════════════════════════════════════════
