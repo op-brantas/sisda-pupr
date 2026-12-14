@@ -1,109 +1,26 @@
+/**
+ * ============================================================================
+ * SISDA PUPR — MAP MODULE
+ * Leaflet init, basemap, markers (dinamis), bezier, channel paths (animasi),
+ * draft drawing, GPS location.
+ * ============================================================================
+ */
+
 window.SISDA_MAP = (function () {
   'use strict';
+
   const cfg = window.SISDA_CONFIG;
   const S = window.SISDA_STATE.state;
+  const API = window.SISDA_API;
+
+  // Private layer references
   let map = null;
   let currentTileLayer = null;
   let currentRefLayer = null;
   let markersLayer = null;
   let channelPathsLayer = null;
   let draftPathLayer = null;
-
-  // ═════════════════════════════════════════════════════════
-  // IKON DINAMIS BERDASARKAN JENIS
-  // ═════════════════════════════════════════════════════════
-  function getIconSvg(jenis) {
-    const lower = (jenis || '').toLowerCase();
-    if (lower.includes('bendung')) return '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>';
-    if (lower.includes('dam') || lower.includes('waduk')) return '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>';
-    if (lower.includes('intake') || lower.includes('pengambilan')) return '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>';
-    if (lower.includes('penerus')) return '<path d="M5 12h14M12 5l7 7-7 7"/>';
-    if (lower.includes('bagi sadap')) return '<path d="M12 20v-8M12 12l4-4M12 12L8 8"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="6" r="2"/>';
-    if (lower.includes('bagi')) return '<path d="M12 20v-8M12 12l4-4M12 12L8 8"/>';
-    if (lower.includes('bilas') || lower.includes('penguras')) return '<path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/>';
-    // Default: Pintu
-    return '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>';
-  }
-
-  // ═════════════════════════════════════════════════════════
-  // RENDER MARKER
-  // ═════════════════════════════════════════════════════════
-  function renderMarkers() {
-    if (!markersLayer) return;
-    markersLayer.clearLayers();
-
-    S.filteredAssets.forEach(item => {
-      const severity = window.SISDA_STATE.getConditionSeverity(item);
-      const pinColor = severity === 'RUSAK' ? '#EF4444' : (severity === 'SEDANG' ? '#F59E0B' : '#6366F1');
-      const iconClass = severity === 'RUSAK' ? 'icon-3d-rose' : (severity === 'SEDANG' ? 'icon-3d-amber' : (item.badgeColor ? `icon-3d-${item.badgeColor}` : 'icon-3d-blue'));
-
-      const showLabelCard = S.globalLabelsVisible && Boolean(item.featured);
-      const iconSvg = getIconSvg(item.jenis);
-
-      const markerHtml = showLabelCard
-        ? `<div class="orion-marker-wrap">
-             <div class="orion-marker-card">
-               <div class="icon-3d ${iconClass} w-8 h-8 rounded-xl shrink-0">
-                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconSvg}</svg>
-               </div>
-               <div>
-                 <div class="text-[10px] font-bold text-slate-400 leading-none">${item.korsda} • ${item.jabatan}</div>
-                 <div class="text-xs font-extrabold text-slate-900 mt-0.5">${item.nomenklatur}</div>
-               </div>
-             </div>
-             <div class="orion-marker-pin" style="background-color: ${pinColor}; color: ${pinColor};"></div>
-           </div>`
-        : `<div class="orion-dot-marker" style="background-color: ${pinColor};"></div>`;
-
-      const customIcon = L.divIcon({
-        className: 'custom-orion-div-icon',
-        html: markerHtml,
-        iconSize: showLabelCard ? [180, 56] : [14, 14],
-        iconAnchor: showLabelCard ? [90, 52] : [7, 7]
-      });
-
-      const marker = L.marker([item.lat, item.lng], { icon: customIcon });
-      
-      // Tooltip saat hover
-      marker.bindTooltip(`<b>${item.nomenklatur}</b><br/>${item.jenis}`, {
-        direction: 'top',
-        offset: [0, -10],
-        className: 'bg-white px-2 py-1 rounded shadow text-xs font-bold text-slate-800'
-      });
-
-      marker.on('click', () => {
-        if (window.SISDA_UI) window.SISDA_UI.openDetailDrawer(item);
-      });
-      markersLayer.addLayer(marker);
-    });
-
-    renderBezierConnections();
-  }
-
-  // ═════════════════════════════════════════════════════════
-  // RENDER PATH SALURAN BERJALAN
-  // ═════════════════════════════════════════════════════════
-  function renderChannelPaths() {
-    if (!channelPathsLayer) return;
-    channelPathsLayer.clearLayers();
-    if (!S.channelLayerVisible) return;
-
-    S.channelPaths.forEach(ch => {
-      if (!Array.isArray(ch.coords) || ch.coords.length < 2) return;
-      const jenis = ch.jenis_saluran || 'Primer';
-      const styleCfg = cfg.CHANNEL_STYLE_MAP[jenis] || cfg.CHANNEL_STYLE_MAP.Primer;
-
-      // Base Line
-      L.polyline(ch.coords, {
-        color: styleCfg.color, weight: 4, opacity: 0.6, lineCap: 'round', lineJoin: 'round'
-      }).addTo(channelPathsLayer);
-
-      // Animated Flow Line
-      L.polyline(ch.coords, {
-        color: styleCfg.glow, weight: 2, opacity: 0.9, lineCap: 'round', lineJoin: 'round', className: 'channel-path-animated'
-      }).addTo(channelPathsLayer);
-    });
-  }
+  let userLocationLayer = null; // <-- Dideklarasikan di sini
 
   // ─────────────────────────────────────────────────────────
   // INIT
@@ -126,10 +43,11 @@ window.SISDA_MAP = (function () {
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     setBasemap('satellite');
 
+    // Inisialisasi semua layer
     markersLayer = L.layerGroup().addTo(map);
     channelPathsLayer = L.layerGroup().addTo(map);
     draftPathLayer = L.layerGroup().addTo(map);
-    userLocationLayer = L.layerGroup().addTo(map);
+    userLocationLayer = L.layerGroup().addTo(map); // <-- Inisialisasi layer GPS
 
     map.on('click', function (e) {
       if (!S.drawingChannel) return;
@@ -180,7 +98,7 @@ window.SISDA_MAP = (function () {
   }
 
   // ─────────────────────────────────────────────────────────
-  // CAMERA
+  // CAMERA & GPS
   // ─────────────────────────────────────────────────────────
 
   function resetCamera() {
@@ -230,7 +148,41 @@ window.SISDA_MAP = (function () {
   }
 
   // ─────────────────────────────────────────────────────────
-  // MARKERS
+  // IKON DINAMIS MARKER
+  // ─────────────────────────────────────────────────────────
+
+  function getIconSvg(jenis) {
+    const lower = (jenis || '').toLowerCase();
+    // Ikon Bendung / Dam
+    if (lower.includes('bendung') || lower.includes('dam')) {
+      return '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>';
+    }
+    // Ikon Intake
+    if (lower.includes('intake')) {
+      return '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>';
+    }
+    // Ikon Penerus
+    if (lower.includes('penerus')) {
+      return '<path d="M5 12h14M12 5l7 7-7 7"/>';
+    }
+    // Ikon Bagi Sadap
+    if (lower.includes('bagi sadap') || lower.includes('sadap')) {
+      return '<path d="M12 20v-8M12 12l4-4M12 12L8 8"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="6" r="2"/>';
+    }
+    // Ikon Bagi
+    if (lower.includes('bagi')) {
+      return '<path d="M12 20v-8M12 12l4-4M12 12L8 8"/>';
+    }
+    // Ikon Bilas / Penguras
+    if (lower.includes('bilas') || lower.includes('penguras')) {
+      return '<path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/>';
+    }
+    // Default: Ikon Pintu Air
+    return '<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>';
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // MARKERS RENDER
   // ─────────────────────────────────────────────────────────
 
   function renderMarkers() {
@@ -240,18 +192,17 @@ window.SISDA_MAP = (function () {
     S.filteredAssets.forEach(item => {
       const severity = window.SISDA_STATE.getConditionSeverity(item);
       const pinColor = severity === 'RUSAK' ? '#EF4444' : (severity === 'SEDANG' ? '#F59E0B' : '#6366F1');
-      const iconClass = severity === 'RUSAK'
-        ? 'icon-3d-rose'
-        : (severity === 'SEDANG' ? 'icon-3d-amber' : (item.badgeColor ? `icon-3d-${item.badgeColor}` : 'icon-3d-blue'));
+      const iconClass = severity === 'RUSAK' ? 'icon-3d-rose' : (severity === 'SEDANG' ? 'icon-3d-amber' : (item.badgeColor ? `icon-3d-${item.badgeColor}` : 'icon-3d-blue'));
 
       const showLabelCard = S.globalLabelsVisible && Boolean(item.featured);
+      const iconSvg = getIconSvg(item.jenis);
 
       const markerHtml = showLabelCard
         ? `
           <div class="orion-marker-wrap">
             <div class="orion-marker-card">
               <div class="icon-3d ${iconClass} w-8 h-8 rounded-xl shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconSvg}</svg>
               </div>
               <div>
                 <div class="text-[10px] font-bold text-slate-400 leading-none">${item.korsda} • ${item.jabatan}</div>
@@ -261,7 +212,7 @@ window.SISDA_MAP = (function () {
             <div class="orion-marker-pin" style="background-color: ${pinColor}; color: ${pinColor};"></div>
           </div>
         `
-        : `<div class="orion-dot-marker" style="background-color: ${pinColor};" title="${item.nomenklatur}"></div>`;
+        : `<div class="orion-dot-marker" style="background-color: ${pinColor};"></div>`;
 
       const customIcon = L.divIcon({
         className: 'custom-orion-div-icon',
@@ -271,11 +222,18 @@ window.SISDA_MAP = (function () {
       });
 
       const marker = L.marker([item.lat, item.lng], { icon: customIcon });
-      marker.on('click', () => {
-        if (window.SISDA_UI && typeof window.SISDA_UI.openDetailDrawer === 'function') {
-          window.SISDA_UI.openDetailDrawer(item);
-        }
+      
+      // Hover Label (Tooltip)
+      marker.bindTooltip(`<div class="text-xs font-bold text-slate-900">${item.nomenklatur}</div><div class="text-[10px] font-semibold text-slate-500">${item.jenis || 'Pintu Air'}</div>`, {
+        direction: 'top',
+        offset: [0, -10],
+        className: 'bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 shadow-lg'
       });
+
+      marker.on('click', () => {
+        if (window.SISDA_UI) window.SISDA_UI.openDetailDrawer(item);
+      });
+      
       markersLayer.addLayer(marker);
     });
 
@@ -283,7 +241,7 @@ window.SISDA_MAP = (function () {
   }
 
   // ─────────────────────────────────────────────────────────
-  // BEZIER OVERLAY (hub & spokes)
+  // BEZIER OVERLAY
   // ─────────────────────────────────────────────────────────
 
   function renderBezierConnections() {
@@ -329,7 +287,7 @@ window.SISDA_MAP = (function () {
   }
 
   // ─────────────────────────────────────────────────────────
-  // CHANNEL PATHS (polyline saluran irigasi)
+  // CHANNEL PATHS (ANIMASI BERJALAN)
   // ─────────────────────────────────────────────────────────
 
   function computePathLengthMeters(coords) {
@@ -363,26 +321,28 @@ window.SISDA_MAP = (function () {
     S.channelPaths.forEach(ch => {
       if (!Array.isArray(ch.coords) || ch.coords.length < 2) return;
       const jenis = ch.jenis_saluran || 'Primer';
-      const nama = ch.nama_saluran || 'Saluran Irigasi';
-      const di = ch.daerah_irigasi || 'Baru';
       const styleCfg = cfg.CHANNEL_STYLE_MAP[jenis] || cfg.CHANNEL_STYLE_MAP.Primer;
+
+      // 1. Base Line (Warna Solid)
+      const baseLine = L.polyline(ch.coords, {
+        color: styleCfg.color, weight: 4, opacity: 0.6, lineCap: 'round', lineJoin: 'round'
+      }).addTo(channelPathsLayer);
+
+      // 2. Animasi Garis Berjalan
+      L.polyline(ch.coords, {
+        color: styleCfg.glow, weight: 2, opacity: 0.9, lineCap: 'round', lineJoin: 'round', className: 'channel-path-animated'
+      }).addTo(channelPathsLayer);
+
       const meters = ch.panjang_meter > 0 ? ch.panjang_meter : computePathLengthMeters(ch.coords);
       const lengthStr = formatLengthMetric(meters);
       const staffBadge = ch.nama_pegawai
         ? `<div style="margin-top:4px;padding:4px 8px;border-radius:8px;background:#EEF2FF;color:#312E81;font-size:11px;font-weight:700;">Petugas: ${ch.nama_pegawai} (${ch.jabatan_pegawai || 'PPA'})</div>`
         : `<div style="margin-top:4px;font-size:10px;color:#64748B;font-style:italic;">Belum ada petugas ditugaskan</div>`;
 
-      const casing = L.polyline(ch.coords, {
-        color: styleCfg.glow, weight: 8, opacity: 0.35, lineCap: 'round', lineJoin: 'round'
-      });
-      const line = L.polyline(ch.coords, {
-        color: styleCfg.color, weight: 4, opacity: 0.92, lineCap: 'round', lineJoin: 'round'
-      });
-
       const popupHtml = `
         <div class="space-y-1.5" style="min-width: 215px;">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color: ${styleCfg.color};">Saluran ${styleCfg.label} • D.I. ${di}</div>
-          <div class="text-xs font-extrabold text-slate-900">${nama}</div>
+          <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color: ${styleCfg.color};">Saluran ${styleCfg.label} • D.I. ${ch.daerah_irigasi}</div>
+          <div class="text-xs font-extrabold text-slate-900">${ch.nama_saluran}</div>
           <div class="text-[11px] text-slate-600 font-semibold">Korsda ${ch.korsda} • ${ch.coords.length} titik</div>
           ${staffBadge}
           <div class="text-[11px] font-mono font-bold text-slate-800 bg-slate-100 px-2 py-1 rounded-lg" style="margin-top:4px;">Panjang: ${lengthStr}</div>
@@ -393,10 +353,7 @@ window.SISDA_MAP = (function () {
         </div>
       `;
 
-      line.bindPopup(popupHtml);
-      casing.bindPopup(popupHtml);
-      channelPathsLayer.addLayer(casing);
-      channelPathsLayer.addLayer(line);
+      baseLine.bindPopup(popupHtml);
     });
   }
 
