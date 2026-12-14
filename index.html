@@ -26,47 +26,54 @@
   <!-- ═══════════════════════════════════════════════════════════════
        1. GOOGLE EARTH INSPIRED CINEMATIC SPLASH SCREEN
        ═══════════════════════════════════════════════════════════════ -->
-  <div id="earth-splash">
+    <div id="earth-splash">
+    <!-- Background Canvas (Radar & Stars) -->
     <canvas id="earth-canvas" class="absolute inset-0 w-full h-full"></canvas>
+    
+    <!-- Efek Grid Overlay (Futuristik) -->
+    <div class="absolute inset-0 pointer-events-none" style="background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 40px 40px;"></div>
 
-    <div class="top-header" style="position: relative; top: 0; left: 0; right: 0; z-index: 10;">
-      <div class="max-w-7xl px-6 pt-6 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-blue-900 border border-white/25 flex items-center justify-center shadow-lg shrink-0">
-            <i data-lucide="globe-2" class="w-5 h-5 text-amber-300"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="text-[11px] font-bold tracking-widest text-sky-400 uppercase truncate">Kementerian PUPR • Ditjen SDA</div>
-            <div class="text-sm font-semibold text-slate-200 truncate">Sistem Informasi Spasial Pengawasan Irigasi</div>
-          </div>
+    <!-- Header Minimalis -->
+    <div class="absolute top-6 left-6 right-6 flex items-center justify-between z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center backdrop-blur-md">
+          <i data-lucide="waves" class="w-4 h-4 text-amber-300"></i>
         </div>
-
-        <button type="button" onclick="window.SISDA_APP.dismissSplash()" class="px-4 py-2 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 cursor-pointer flex items-center gap-2 shrink-0">
-          <span>Lewati Intro</span>
-          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-        </button>
+        <div>
+          <div class="text-[10px] font-bold tracking-[0.2em] text-sky-400 uppercase">Kementerian PUPR</div>
+          <div class="text-xs font-semibold text-white tracking-wide">Ditjen Sumber Daya Air</div>
+        </div>
       </div>
+      <button type="button" onclick="window.SISDA_APP.dismissSplash()" class="px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-300 transition-all backdrop-blur-md flex items-center gap-2">
+        <span>Lewati Intro</span>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      </button>
     </div>
 
-    <div class="relative flex flex-col items-center text-center px-4 pointer-events-none" style="z-index: 10;">
-      <div class="px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono text-sky-300 tracking-widest mb-4">
-        SAT-TELEMETRY // LOCKING: -8.4563° S, 114.1342° E
+    <!-- Konten Tengah (Elegan) -->
+    <div class="relative flex flex-col items-center justify-center h-full text-center px-4 pointer-events-none z-10 mt-10">
+      <div class="px-5 py-2 rounded-full bg-slate-900/50 border border-slate-700/50 text-[10px] font-mono text-sky-300 tracking-[0.15em] mb-6 backdrop-blur-md shadow-2xl">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block mr-2 animate-pulse"></span>
+        SAT-TELEMETRY ONLINE // BBWS BRANTAS
       </div>
-      <h1 class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight bg-grad-title">
-        SISDA IRIGASI
+      
+      <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white via-sky-100 to-slate-400 drop-shadow-sm">
+        SISDA <span class="font-light text-sky-400">PUPR</span>
       </h1>
-      <p class="mt-2.5 text-sm sm:text-base text-slate-300 max-w-xl font-normal">
-        Sistem Informasi Spasial Pengawasan Infrastruktur Sumber Daya Air — BBWS Brantas
+      
+      <p class="mt-4 text-xs sm:text-sm text-slate-400 max-w-lg leading-relaxed font-light tracking-wide">
+        Sistem Informasi Spasial Pengawasan Infrastruktur Sumber Daya Air
       </p>
     </div>
 
-    <div class="relative w-full max-w-md px-6 pb-10" style="z-index: 10;">
-      <div class="flex justify-between text-[11px] font-mono text-slate-400 mb-2">
-        <span id="splash-status">INISIALISASI ORBITAL VIEW...</span>
-        <span id="splash-percent">0%</span>
+    <!-- Loading Bar Bawah -->
+    <div class="absolute bottom-10 left-0 right-0 mx-auto w-full max-w-sm px-6 z-10">
+      <div class="flex justify-between text-[10px] font-mono text-slate-500 mb-2 uppercase tracking-widest">
+        <span id="splash-status">Menyiapkan data spasial...</span>
+        <span id="splash-percent" class="text-sky-400 font-bold">0%</span>
       </div>
-      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-        <div id="splash-bar" class="h-full rounded-full bg-grad-cyan" style="width: 0%; transition: width 0.15s ease;"></div>
+      <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden backdrop-blur-sm">
+        <div id="splash-bar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500" style="width: 0%; transition: width 0.2s ease;"></div>
       </div>
     </div>
   </div>
