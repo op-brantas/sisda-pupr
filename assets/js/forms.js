@@ -88,10 +88,16 @@ window.SISDA_FORMS = (function () {
   // FILE UPLOAD & PREVIEW
   // ═════════════════════════════════════════════════════════
 
-    function handleImageFileUpload(fileInput, targetInputId, previewImgId) {
+  function syncDrivePreview(inputEl, previewImgId) {
+    const converted = API.formatDriveToLh3(inputEl.value);
+    const prev = document.getElementById(previewImgId);
+    if (prev && converted) prev.src = converted;
+  }
+
+  function handleImageFileUpload(fileInput, targetInputId, previewImgId) {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
-    
+
     // Cek ukuran file (maksimal 2MB agar tidak crash browser)
     if (file.size > 2 * 1024 * 1024) {
       UI.showToast('Ukuran file terlalu besar. Maksimal 2MB.');
@@ -189,32 +195,18 @@ window.SISDA_FORMS = (function () {
   // SUBMIT STAFF REPORT (Input Lapangan)
   // ═════════════════════════════════════════════════════════
 
-    async function submitStaffReport(e) {
+  async function submitStaffReport(e) {
     e.preventDefault();
     const role = S.selectedStaffRole;
     if (!S.roleAccess[role]) { UI.showToast(`Akses input dikunci!`); return; }
 
-    UI.showToast('Mengunggah foto & menyimpan laporan...');
+    UI.showToast('Memproses laporan lapangan...');
 
-    // Helper Upload Base64
-    async function uploadBase64(inputId, category) {
-      const val = document.getElementById(inputId)?.value || '';
-      if (!val.startsWith('data:image/')) return val; // Bukan file baru, gunakan URL biasa
-      
-      const mimeMatch = val.match(/^data:([^;]+);base64,/);
-      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-      try {
-        const res = await API.post({ action: 'upload_image', base64Data: val, fileName: 'upload_' + Date.now(), mimeType: mime, category: category });
-        // Catatan: Karena API.post menggunakan no-cors, kita tidak bisa membaca response langsung.
-        // Solusi: Gunakan API.pull untuk mendapatkan URL terbaru, ATAU simpan base64 sementara di localStorage.
-        // Untuk saat ini, kita simpan base64-nya agar tetap muncul di UI.
-        return val; 
-      } catch(err) { return val; }
-    }
-
-    // Ambil URL (baik dari input text maupun upload file)
-    const urlFotoPetugas = await uploadBase64('inp-foto-petugas', 'PROFILE');
-    const urlFoto1 = await uploadBase64('inp-foto1', 'BARU');
+    // Deklarasi variabel koordinat & D.I. yang sebelumnya hilang
+    const coordParts = (document.getElementById('inp-koordinat')?.value || '').split(',');
+    const lat = parseFloat(coordParts[0]) || -8.452;
+    const lng = parseFloat(coordParts[1]) || 114.132;
+    const di = document.getElementById('inp-di')?.value || 'Baru';
 
     const newRecord = {
       id: `DI-${di.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -235,6 +227,9 @@ window.SISDA_FORMS = (function () {
       k_drat: document.getElementById('inp-k-drat').value,
       k_rangka: document.getElementById('inp-k-rangka').value,
       ket: document.getElementById('inp-ket').value.trim() || 'Laporan lapangan baru',
+      
+      // Foto handling: Jika user upload file, nilainya sudah base64 dari handleImageFileUpload
+      // Jika user isi link, kita format ke lh3
       url_foto_petugas: API.formatDriveToLh3(document.getElementById('inp-foto-petugas').value),
       url_foto_pintu1: API.formatDriveToLh3(document.getElementById('inp-foto1').value) || '',
       url_foto_pintu2: API.formatDriveToLh3(document.getElementById('inp-foto2').value),
