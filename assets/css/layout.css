@@ -1,0 +1,376 @@
+/* ============================================================================
+   SISDA PUPR — LAYOUT (iOS-Inspired Clean & Responsive)
+   Header, mobile dock, HUD positioning, tab views, responsive breakpoints
+   ============================================================================ */
+
+:root {
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* ── Top Floating Header ──────────────────────────── */
+.top-header {
+  position: fixed;
+  top: calc(0.75rem + var(--safe-top));
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  z-index: 1000;
+}
+
+.header-inner {
+  max-width: 1920px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.brand-badge {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.5rem;
+  background: #1e3a8a;
+  color: #fcd34d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* ── Search Pill (iOS Spotlight Feel) ─────────────── */
+.search-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  max-width: 240px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  transition: box-shadow 0.25s var(--ios-ease), background-color 0.25s var(--ios-ease);
+}
+
+.search-pill:focus-within {
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18), 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.search-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--slate-800);
+  width: 100%;
+  min-width: 0;
+}
+
+.search-input::placeholder {
+  color: var(--slate-400);
+}
+
+/* ── Desktop Navigation (iOS Segmented Pill) ──────── */
+.desktop-nav {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--slate-600);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ios-ease), color 0.2s ease, box-shadow 0.25s var(--ios-ease), transform 0.15s ease;
+}
+
+.nav-tab:hover {
+  color: var(--slate-900);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.nav-tab:active {
+  transform: scale(0.97);
+}
+
+.nav-tab.active {
+  background: var(--indigo-600);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+
+/* ── Mobile Bottom Dock (iOS Tab Bar) ─────────────── */
+.mobile-dock {
+  position: fixed;
+  bottom: calc(0.65rem + var(--safe-bottom));
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  z-index: 1050;
+}
+
+.mobile-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.mob-nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.25rem;
+  border-radius: 1.1rem;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--slate-600);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ios-ease), color 0.2s ease, transform 0.15s ease;
+}
+
+.mob-nav-tab:active {
+  transform: scale(0.95);
+}
+
+.mob-nav-tab.active {
+  background: var(--indigo-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.26);
+}
+
+/* ── Overview HUD Layer ───────────────────────────── */
+.overview-hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  pointer-events: none;
+  transition: opacity 0.35s var(--ios-ease);
+}
+
+/* ── Left Stats Panel ─────────────────────────────── */
+#left-stats-panel {
+  position: fixed;
+  top: calc(4.25rem + var(--safe-top));
+  left: calc(0.75rem + var(--safe-left));
+  width: calc(100vw - 1.5rem - var(--safe-left) - var(--safe-right));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  z-index: 820;
+  transition: transform 0.4s var(--ios-ease), width 0.35s var(--ios-ease);
+}
+
+#stats-expanded-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: calc(100vh - 10.5rem - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  padding-right: 2px;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.detail-avatar-box {
+  margin-top: 0.35rem;
+}
+
+.detail-photo-scrim {
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.8), transparent 58%);
+}
+
+.detail-photo-caption {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ── Bottom Floating Map Controls ─────────────────── */
+.bottom-floating-bar {
+  position: fixed;
+  bottom: calc(4.75rem + var(--safe-bottom));
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.625rem;
+  z-index: 810;
+}
+
+.map-toolbar-scroll {
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.map-toolbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Detail Drawer & Tab View Sections ────────────── */
+#detail-drawer {
+  position: fixed;
+  top: calc(4.25rem + var(--safe-top));
+  right: calc(0.75rem + var(--safe-right));
+  bottom: calc(4.75rem + var(--safe-bottom));
+  width: calc(100vw - 1.5rem - var(--safe-left) - var(--safe-right));
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.tab-view-section {
+  position: fixed;
+  top: calc(4.25rem + var(--safe-top));
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  bottom: calc(4.75rem + var(--safe-bottom));
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+/* ── Responsive Breakpoints ───────────────────────── */
+
+/* Small: ≥ 640px */
+@media (min-width: 640px) {
+  .top-header {
+    top: calc(1rem + var(--safe-top));
+    left: calc(1.5rem + var(--safe-left));
+    right: calc(1.5rem + var(--safe-right));
+  }
+
+  .search-pill {
+    max-width: 21rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .search-input {
+    font-size: 0.75rem;
+  }
+
+  #left-stats-panel {
+    top: calc(5.25rem + var(--safe-top));
+    left: calc(1.5rem + var(--safe-left));
+    width: 356px;
+  }
+
+  #stats-expanded-body {
+    max-height: calc(100vh - 7.5rem - var(--safe-top) - var(--safe-bottom));
+  }
+
+  #detail-drawer {
+    top: calc(5.25rem + var(--safe-top));
+    right: calc(1.5rem + var(--safe-right));
+    bottom: calc(5rem + var(--safe-bottom));
+    width: 420px;
+  }
+
+  .tab-view-section {
+    top: calc(5.25rem + var(--safe-top));
+    left: calc(1.5rem + var(--safe-left));
+    right: calc(1.5rem + var(--safe-right));
+    bottom: calc(1.25rem + var(--safe-bottom));
+  }
+
+  .bottom-floating-bar {
+    left: calc(24.5rem + var(--safe-left));
+    right: calc(1.5rem + var(--safe-right));
+  }
+
+  .sm-only-hidden {
+    display: inline;
+  }
+}
+
+/* Medium: ≥ 768px */
+@media (min-width: 768px) {
+  .desktop-nav {
+    display: flex;
+  }
+
+  .mobile-dock {
+    display: none;
+  }
+
+  .bottom-floating-bar {
+    bottom: calc(1.25rem + var(--safe-bottom));
+  }
+
+  #detail-drawer {
+    bottom: calc(1.25rem + var(--safe-bottom));
+  }
+}
+
+/* Large: ≥ 1024px */
+@media (min-width: 1024px) {
+  #left-stats-panel {
+    width: 380px;
+  }
+
+  .search-pill {
+    max-width: 28rem;
+  }
+
+  .bottom-floating-bar {
+    left: calc(26rem + var(--safe-left));
+  }
+}
+
+/* XL: ≥ 1280px */
+@media (min-width: 1280px) {
+  .xl-only-flex {
+    display: flex;
+  }
+}
+
+/* ── Utility visibility toggles ───────────────────── */
+.sm-only-hidden {
+  display: none;
+}
+
+.xl-only-flex {
+  display: none;
+}
+
+/* Mobile (< 768px): Sembunyikan HUD Kiri agar Peta Terlihat Maksimal */
+@media (max-width: 767px) {
+  #left-stats-panel {
+    display: none !important;
+  }
+
+  .tab-view-section,
+  #detail-drawer {
+    top: calc(3.85rem + var(--safe-top));
+    bottom: calc(4.85rem + var(--safe-bottom));
+  }
+}
